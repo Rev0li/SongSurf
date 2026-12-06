@@ -164,23 +164,23 @@
 	.tile { text-decoration: none; }
 	.search {
 		display: flex; align-items: center; gap: 8px; padding: 0 12px; border-radius: 12px;
-		background: var(--bg-4); color: var(--text-2);
+		background: var(--bg-4); color: var(--rv-muted);
 	}
-	.search input { flex: 1; min-width: 0; border: 0; background: none; outline: none; padding: 11px 0; color: var(--text); font: inherit; }
+	.search input { flex: 1; min-width: 0; border: 0; background: none; outline: none; padding: 11px 0; color: var(--rv-ink); font: inherit; }
 	.segs { display: grid; grid-template-columns: repeat(3, 1fr); background: var(--bg-4); border-radius: 11px; padding: 3px; }
-	.segs button { padding: 7px 0; border-radius: 9px; border: 0; background: none; font: inherit; font-size: 14px; font-weight: 600; color: var(--text-2); cursor: pointer; }
-	.segs button[aria-selected='true'] { background: var(--bg-2); color: var(--text); box-shadow: 0 1px 4px rgba(0, 0, 0, .08); }
+	.segs button { padding: 7px 0; border-radius: 9px; border: 0; background: none; font: inherit; font-size: 14px; font-weight: 600; color: var(--rv-muted); cursor: pointer; }
+	.segs button[aria-selected='true'] { background: var(--rv-surface); color: var(--rv-ink); box-shadow: var(--shadow-soft); }
 	.todo {
 		display: flex; align-items: center; gap: 12px; width: 100%; text-align: left; padding: 12px 14px;
-		border-radius: 16px; background: var(--warn-soft); border: 0; color: var(--text); font: inherit; cursor: pointer;
+		border-radius: 16px; background: var(--rv-warning-soft); border: 0; color: var(--rv-ink); font: inherit; cursor: pointer;
 	}
-	.todo-ic { width: 36px; height: 36px; border-radius: 50%; background: var(--orange); color: #111; display: grid; place-items: center; flex: none; }
+	.todo-ic { width: 36px; height: 36px; border-radius: 50%; background: var(--rv-warning); color: var(--rv-on-accent); display: grid; place-items: center; flex: none; }
 	.todo-txt { flex: 1; min-width: 0; display: flex; flex-direction: column; }
-	.todo-txt small { color: var(--text-2); font-size: 13px; }
+	.todo-txt small { color: var(--rv-muted); font-size: 13px; }
 	.recover {
 		position: fixed; z-index: 150; left: 0; right: 0; bottom: calc(var(--tabbar-h) + var(--safe-b));
 		padding: 12px var(--s4); max-width: var(--content-w); margin: 0 auto;
-		background: linear-gradient(to top, var(--bg) 70%, transparent);
+		background: linear-gradient(to top, var(--rv-bg) 70%, transparent);
 	}
 	.recover .btn { display: flex; justify-content: space-between; align-items: center; }
 	.recover small { font-weight: 500; opacity: .75; }

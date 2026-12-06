@@ -44,8 +44,8 @@
 		box-shadow: var(--shadow-soft);
 	}
 	/* Fond opaque : le toast passe au-dessus du contenu (SSF-13) */
-	.toast-zone .alert-info { background: color-mix(in srgb, var(--accent) 16%, var(--bg-2)); }
-	.toast-zone .alert-error { background: color-mix(in srgb, var(--red) 14%, var(--bg-2)); }
+	.toast-zone .alert-info { background: color-mix(in srgb, var(--rv-turq) 16%, var(--rv-surface)); }
+	.toast-zone .alert-error { background: color-mix(in srgb, var(--rv-danger) 14%, var(--rv-surface)); }
 	@keyframes slideIn {
 		from { opacity: 0; transform: translateY(-8px); }
 		to   { opacity: 1; transform: translateY(0); }

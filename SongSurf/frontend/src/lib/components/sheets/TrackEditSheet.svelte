@@ -158,11 +158,11 @@
 	.album-line { display: flex; align-items: center; justify-content: space-between; gap: var(--s2); }
 	.album-name { font-weight: 600; overflow-wrap: anywhere; }
 	.with-ico { display: inline-flex; align-items: center; gap: 6px; flex: none; }
-	.pair { display: grid; grid-template-columns: 1fr auto 1fr; gap: 8px; align-items: center; color: var(--text-2); font-size: 14px; }
+	.pair { display: grid; grid-template-columns: 1fr auto 1fr; gap: 8px; align-items: center; color: var(--rv-muted); font-size: 14px; }
 	.pair .inp { text-align: center; }
-	.expert { border: 1px solid var(--sep); border-radius: 14px; padding: 4px 12px; }
+	.expert { border: 1px solid var(--rv-line); border-radius: 14px; padding: 4px 12px; }
 	.expert summary { cursor: pointer; padding: 10px 0; font-weight: 600; display: flex; align-items: center; gap: 8px; }
-	.expert[open] summary { border-bottom: 1px solid var(--sep); margin-bottom: 10px; }
+	.expert[open] summary { border-bottom: 1px solid var(--rv-line); margin-bottom: 10px; }
 	.expert .form { padding-bottom: 12px; }
 	.details { height: auto; }
 </style>

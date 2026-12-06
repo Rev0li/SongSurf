@@ -106,5 +106,5 @@
 	.sec-head { display: flex; align-items: center; justify-content: space-between; gap: var(--s2); }
 	.view-toggle { display: flex; gap: 2px; background: var(--bg-4); border-radius: var(--r-full); padding: 2px; }
 	.view-toggle .icon-btn { width: 34px; height: 34px; }
-	.view-toggle .icon-btn[aria-pressed='true'] { background: var(--bg-2); color: var(--text); box-shadow: 0 1px 4px rgba(0, 0, 0, .08); }
+	.view-toggle .icon-btn[aria-pressed='true'] { background: var(--rv-surface); color: var(--rv-ink); box-shadow: var(--shadow-soft); }
 </style>

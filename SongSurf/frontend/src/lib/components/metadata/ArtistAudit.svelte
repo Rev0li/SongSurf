@@ -137,39 +137,39 @@
 	.audit-intro { padding: var(--s4); }
 	.audit-intro .cover-hint { margin-bottom: var(--s3); line-height: 1.5; }
 
-	.audit-album { border-bottom: 1px solid rgba(84,84,88,.2); }
+	.audit-album { border-bottom: 1px solid var(--rv-line); }
 	.audit-album:last-of-type { border-bottom: none; }
 	.audit-album-head {
 		display: flex; align-items: baseline; justify-content: space-between;
 		gap: var(--s3); padding: var(--s2) var(--s4);
-		background: rgba(0,0,0,.1);
-		border-bottom: 1px solid rgba(84,84,88,.2);
+		background: var(--bg-4);
+		border-bottom: 1px solid var(--rv-line);
 	}
-	.audit-album-name { font-size: 13px; font-weight: 600; color: var(--text); }
-	.audit-itunes { font-size: 11px; color: var(--green); flex-shrink: 0; }
+	.audit-album-name { font-size: 13px; font-weight: 600; color: var(--rv-ink); }
+	.audit-itunes { font-size: 11px; color: var(--rv-success-ink); flex-shrink: 0; }
 	.audit-itunes-miss { color: var(--text-3); }
 
 	.audit-rec {
 		display: flex; align-items: flex-start; gap: var(--s3);
 		padding: var(--s2) var(--s4);
-		border-bottom: 1px solid rgba(84,84,88,.14);
+		border-bottom: 1px solid var(--rv-line);
 		cursor: pointer;
 		transition: background .1s;
 	}
-	.audit-rec:hover { background: rgba(255,255,255,.03); }
-	.audit-rec input[type='checkbox'] { margin-top: 3px; accent-color: var(--blue); cursor: pointer; }
+	.audit-rec:hover { background: var(--bg-4); }
+	.audit-rec input[type='checkbox'] { margin-top: 3px; accent-color: var(--rv-turq); cursor: pointer; }
 	.audit-rec-body { flex: 1; min-width: 0; }
-	.audit-rec-line { font-size: 13px; color: var(--text); line-height: 1.5; word-break: break-word; }
+	.audit-rec-line { font-size: 13px; color: var(--rv-ink); line-height: 1.5; word-break: break-word; }
 	.audit-current  { color: var(--text-3); }
 	.audit-arrow    { color: var(--text-3); margin: 0 2px; }
-	.audit-proposed { color: var(--green); font-weight: 500; }
+	.audit-proposed { color: var(--rv-success-ink); font-weight: 500; }
 	.audit-rec-reason { font-size: 11px; color: var(--text-3); margin-top: 2px; }
 
 	.audit-warn {
-		font-size: 12px; color: var(--orange);
+		font-size: 12px; color: var(--rv-warning-ink);
 		padding: var(--s2) var(--s4);
-		border-bottom: 1px solid rgba(84,84,88,.14);
+		border-bottom: 1px solid var(--rv-line);
 		line-height: 1.4;
 	}
-	.audit-ok { font-size: 12px; color: var(--green); padding: var(--s2) var(--s4); }
+	.audit-ok { font-size: 12px; color: var(--rv-success-ink); padding: var(--s2) var(--s4); }
 </style>

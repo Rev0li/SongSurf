@@ -74,20 +74,20 @@
 	.cm-overlay {
 		position: fixed; inset: 0; z-index: 9500;
 		display: flex; align-items: center; justify-content: center;
-		background: rgba(0, 0, 0, 0.6);
+		background: var(--scrim);
 		padding: var(--s4);
 		backdrop-filter: blur(2px);
 	}
 	.cm-card {
 		width: 100%; max-width: 440px;
-		background: var(--bg-2);
-		border: 1px solid var(--sep);
+		background: var(--rv-surface);
+		border: 1px solid var(--rv-line);
 		border-radius: var(--r-xl, 16px);
-		box-shadow: 0 12px 48px rgba(0, 0, 0, 0.5);
+		box-shadow: var(--shadow-hover);
 		padding: var(--s5) var(--s5) var(--s4);
 	}
-	.cm-title { margin: 0 0 var(--s3); font-size: 18px; color: var(--text); }
-	.cm-message { margin: 0 0 var(--s5); color: var(--text-2); line-height: 1.5; }
+	.cm-title { margin: 0 0 var(--s3); font-size: 18px; color: var(--rv-ink); }
+	.cm-message { margin: 0 0 var(--s5); color: var(--rv-muted); line-height: 1.5; }
 	.cm-message p { margin: 0; }
 	.cm-message p:empty { height: var(--s2); }
 	.cm-actions {

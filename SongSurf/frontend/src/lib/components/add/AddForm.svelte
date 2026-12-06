@@ -208,10 +208,10 @@
 	.paste { display: flex; flex-direction: column; gap: 10px; }
 	.field {
 		display: flex; align-items: center; gap: 10px; min-height: 52px; padding: 0 6px 0 14px;
-		background: var(--bg-2); border: 1px solid var(--sep); border-radius: var(--r-md); color: var(--text-2);
+		background: var(--rv-surface); border: 1px solid var(--rv-line); border-radius: var(--r-md); color: var(--rv-muted);
 	}
-	.field:focus-within { border-color: var(--accent); }
-	.field input { flex: 1; min-width: 0; border: 0; background: none; outline: none; color: var(--text); padding: 14px 0; font: inherit; }
+	.field:focus-within { border-color: var(--rv-turq); }
+	.field input { flex: 1; min-width: 0; border: 0; background: none; outline: none; color: var(--rv-ink); padding: 14px 0; font: inherit; }
 	.field input::placeholder { color: var(--text-3); }
 	.clear { width: 34px; height: 34px; }
 	.with-ico { display: inline-flex; align-items: center; justify-content: center; gap: 8px; }
@@ -221,12 +221,12 @@
 	.fiche { display: flex; gap: var(--s3); align-items: center; }
 	.fiche-txt { flex: 1; min-width: 0; display: flex; flex-direction: column; }
 	.fiche-txt strong { font-size: 17px; overflow-wrap: anywhere; }
-	.kind { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: .6px; color: var(--accent-ink); }
-	.preview { margin: 0; padding-left: 20px; color: var(--text-2); font-size: 14px; }
+	.kind { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: .6px; color: var(--rv-turq-ink); }
+	.preview { margin: 0; padding-left: 20px; color: var(--rv-muted); font-size: 14px; }
 	.more { margin-top: -8px; }
 	.fix-toggle {
 		display: flex; align-items: center; gap: 8px; width: 100%; padding: 10px 12px; border-radius: 12px;
-		background: var(--bg-4); border: 0; color: var(--text); font: inherit; font-weight: 600; font-size: 14px; cursor: pointer;
+		background: var(--bg-4); border: 0; color: var(--rv-ink); font: inherit; font-weight: 600; font-size: 14px; cursor: pointer;
 	}
 	.chev { margin-left: auto; display: inline-flex; transition: transform .2s; }
 	.fix-toggle[aria-expanded='true'] .chev { transform: rotate(180deg); }

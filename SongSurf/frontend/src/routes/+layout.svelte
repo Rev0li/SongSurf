@@ -50,7 +50,9 @@
 		theme.set(saved);
 		unsubTheme = theme.subscribe((t) => {
 			localStorage.setItem('theme', t);
-			document.documentElement.classList.toggle('dark', t === 'dark');
+			// data-theme : lu par les tokens MyCss (SSF-07)
+			document.documentElement.dataset.theme = t === 'dark' ? 'dark' : 'light';
+			document.querySelector('meta[name="theme-color"]')?.setAttribute('content', t === 'dark' ? '#121113' : '#EEECE8');
 		});
 
 		// Load user identity

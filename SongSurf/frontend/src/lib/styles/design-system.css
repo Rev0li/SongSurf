@@ -1,3 +1,9 @@
+/* SongSurf sur MyCss (SSF-07).
+   Couleurs, polices, arrondis et thème viennent de MyCss v1.3.0 (CDN, chargé dans
+   app.html) : rv-tokens, rv-base, rv-components. Ici, seulement ce que MyCss n'a pas :
+   l'échelle d'espacement, quelques nuances dérivées des tokens, la police du logo.
+   Règle : aucune couleur en dur, toujours var(--rv-…) ou une nuance ci-dessous. */
+
 @font-face {
   font-family: 'JGS';
   src: url('/fonts/jgs_font-webfont.woff2') format('woff2'),
@@ -8,91 +14,30 @@
 }
 
 :root {
-  /* JGS (police pixel embarquée) uniquement pour les titres décoratifs.
-     Le texte courant est en Geist (chargé via Bunny Fonts dans app.html). */
-  --font-display: 'JGS', -apple-system, "Helvetica Neue", sans-serif;
-  --font-body:    'Geist', -apple-system, BlinkMacSystemFont, "Helvetica Neue", Arial, sans-serif;
-  --font-mono:    'Geist Mono', 'SF Mono', 'Menlo', monospace;
+  /* Logo « SongSurf » uniquement (marque) ; tout le reste est en polices MyCss. */
+  --font-logo: 'JGS', var(--rv-font-sans);
 
-  /* ── MyCss Design System — Light Mode ──────────────────────────────────── */
-  --bg:      #F7F4EF;
-  --bg-2:    #FFFFFF;
-  --bg-3:    #FCFBF8;
-  --bg-4:    rgba(17, 17, 17, 0.06);
-
-  --text:    #111111;
-  --text-2:  #6B6B6B;
-  --text-3:  rgba(17, 17, 17, 0.35);
-
-  --sep:     rgba(17, 17, 17, 0.08);
-
-  /* ── Palette ────────────────────────────────────────────────────────────── */
-  --primary: #E8B7C4;   /* rose — primary action background */
-  --accent:  #6EDAD3;   /* teal — secondary accent */
-  --success: #65B48A;
-  --red:     #D96B6B;
-  --orange:  #D9A84C;
-  --purple:  #bf5af2;
-
-  /* Legacy semantic aliases (used by existing component selectors) */
-  --blue:  var(--primary);
-  --green: var(--success);
-
-  /* ── MyCss custom tokens ────────────────────────────────────────────────── */
-  --surface:           #FCFBF8;
-  --surface-elevated:  #FFFFFF;
-  --accent-soft:       rgba(232, 183, 196, 0.18);
-  --accent2-soft:      rgba(110, 218, 211, 0.16);
-  --shadow-soft:       0 8px 30px rgba(0, 0, 0, 0.06);
-  --shadow-hover:      0 12px 40px rgba(0, 0, 0, 0.08);
-
-  /* ── Spacing scale ──────────────────────────────────────────────────────── */
+  /* Espacements (MyCss n'en fournit pas) */
   --s1: 4px;  --s2: 8px;  --s3: 12px; --s4: 16px;
   --s5: 20px; --s6: 24px; --s8: 32px;
 
-  /* ── Radius scale ───────────────────────────────────────────────────────── */
-  --r-sm:   8px;
-  --r-md:   14px;
-  --r-lg:   18px;
-  --r-xl:   22px;
-  --r-full: 9999px;
-
-  /* ── Legacy aliases ─────────────────────────────────────────────────────── */
-  --color-bg:           var(--bg);
-  --color-surface:      var(--bg-2);
-  --color-surface-2:    var(--bg-3);
-  --color-border:       var(--sep);
-  --color-text-primary: var(--text);
-  --color-text-muted:   var(--text-2);
-  --color-success:      var(--success);
-  --color-danger:       var(--red);
-  --color-primary:      var(--primary);
-  --gradient-brand:     var(--primary);
-  --space-1: 4px;  --space-2: 8px;  --space-3: 12px; --space-4: 16px;
-  --space-5: 20px; --space-6: 24px; --space-8: 32px;
-  --radius-sm: 8px; --radius-md: 14px; --radius-lg: 18px; --radius-full: 9999px;
-  --font-size-xs: 12px; --font-size-sm: 13px; --font-size-md: 15px;
+  /* Arrondis : ceux de MyCss, plus un très grand pour les panneaux */
+  --r-sm:   var(--rv-radius-sm);
+  --r-md:   var(--rv-radius-window);
+  --r-lg:   var(--rv-radius-lg);
+  --r-xl:   20px;
+  --r-full: 999px;
 }
 
-html.dark {
-  /* ── MyCss Design System — Dark Mode ───────────────────────────────────── */
-  --bg:      #111111;
-  --bg-2:    #1A1A1A;
-  --bg-3:    #222222;
-  --bg-4:    rgba(255, 255, 255, 0.06);
-
-  --text:    #F7F4EF;
-  --text-2:  #8A8A8A;
-  --text-3:  rgba(247, 244, 239, 0.35);
-
-  --sep:     rgba(255, 255, 255, 0.08);
-
-  --surface:           #1A1A1A;
-  --surface-elevated:  #222222;
-  --accent-soft:       rgba(232, 183, 196, 0.15);
-  --accent2-soft:      rgba(110, 218, 211, 0.12);
-  --shadow-soft:       0 8px 30px rgba(0, 0, 0, 0.3);
-  --shadow-hover:      0 12px 40px rgba(0, 0, 0, 0.4);
+/* Nuances dérivées : recalculées à chaque changement de thème (comme les -soft de MyCss) */
+:root,
+[data-theme] {
+  --text-3: color-mix(in oklab, var(--rv-ink) 45%, transparent);      /* texte discret */
+  --bg-3:   color-mix(in oklab, var(--rv-surface) 55%, var(--rv-bg)); /* champ, bouton doux */
+  --bg-4:   color-mix(in oklab, var(--rv-ink) 7%, transparent);       /* remplissage léger */
+  --scrim:  color-mix(in oklab, var(--rv-hard) 45%, transparent);     /* fond derrière un panneau */
+  --shadow-soft:  0 1px 2px var(--rv-line), 0 8px 24px -12px var(--rv-line-strong);
+  --shadow-hover: 0 2px 4px var(--rv-line), 0 14px 32px -12px var(--rv-line-strong);
 }
 
 *, *::before, *::after { box-sizing: border-box; }
@@ -101,13 +46,10 @@ html.dark {
    à suivre la police courante (sinon ils retombent sur la police du navigateur). */
 button, input, textarea, select { font-family: inherit; }
 
-html, body {
-  margin: 0; padding: 0;
-  background: var(--bg);
-  color: var(--text);
-  font-family: var(--font-body);
+/* rv-base pose fond, encre, police et focus ; SongSurf garde une taille de texte d'appli. */
+html, body { margin: 0; padding: 0; }
+body {
   font-size: 15px;
   line-height: 1.5;
   -webkit-font-smoothing: antialiased;
-  transition: background-color 0.2s ease, color 0.2s ease;
 }

@@ -81,10 +81,10 @@
 	.pill { display: inline-flex; padding: 6px 12px; border-radius: var(--r-full); background: var(--bg-4); font-weight: 600; font-size: 14px; overflow-wrap: anywhere; }
 	.chips { display: flex; flex-wrap: wrap; gap: 8px; }
 	.chip {
-		padding: 8px 12px; border-radius: var(--r-full); border: 1px solid var(--sep); background: var(--bg-3);
-		color: var(--text); font: inherit; font-size: 14px; font-weight: 500; cursor: pointer;
+		padding: 8px 12px; border-radius: var(--r-full); border: 1px solid var(--rv-line); background: var(--bg-3);
+		color: var(--rv-ink); font: inherit; font-size: 14px; font-weight: 500; cursor: pointer;
 	}
 	.chip:hover { border-color: var(--text-3); }
-	.chip.on { background: var(--text); color: var(--bg); border-color: var(--text); }
-	.chip.sugg { border-color: var(--accent); color: var(--accent-ink); font-weight: 600; }
+	.chip.on { background: var(--rv-ink); color: var(--rv-bg); border-color: var(--rv-ink); }
+	.chip.sugg { border-color: var(--rv-turq); color: var(--rv-turq-ink); font-weight: 600; }
 </style>

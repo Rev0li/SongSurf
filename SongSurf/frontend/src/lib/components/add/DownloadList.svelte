@@ -154,13 +154,13 @@
 	.right { margin-left: auto; }
 	.small { font-size: 13px; }
 	.qlist { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
-	.qitem { display: grid; grid-template-columns: auto 1fr auto; gap: var(--s3); align-items: center; padding: 8px 0; border-bottom: 1px solid var(--sep); }
+	.qitem { display: grid; grid-template-columns: auto 1fr auto; gap: var(--s3); align-items: center; padding: 8px 0; border-bottom: 1px solid var(--rv-line); }
 	.qitem:last-child { border-bottom: 0; }
 	.txt { min-width: 0; display: flex; flex-direction: column; gap: 1px; }
 	.t { font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-	.s { font-size: 13px; color: var(--text-2); }
-	.s.error { color: var(--danger-ink); }
-	.s.ok { color: var(--ok-ink); }
+	.s { font-size: 13px; color: var(--rv-muted); }
+	.s.error { color: var(--rv-danger-ink); }
+	.s.ok { color: var(--rv-success-ink); }
 	.s.now { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 	.bar { margin-top: 6px; }
 	.acts { display: flex; align-items: center; gap: var(--s2); margin-top: 6px; }

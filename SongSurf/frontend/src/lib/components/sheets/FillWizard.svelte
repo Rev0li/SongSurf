@@ -217,12 +217,12 @@
 
 <style>
 	.prog { height: 4px; background: var(--bg-4); border-radius: 4px; overflow: hidden; flex: none; }
-	.prog i { display: block; height: 100%; background: var(--accent); transition: width .3s; }
+	.prog i { display: block; height: 100%; background: var(--rv-turq); transition: width .3s; }
 	.head { display: flex; gap: var(--s3); align-items: center; }
 	.head-txt { min-width: 0; display: flex; flex-direction: column; }
 	.head-txt strong { font-size: 17px; overflow-wrap: anywhere; }
-	.kind { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: .6px; color: var(--accent-ink); }
-	.wsec { display: flex; flex-direction: column; gap: 8px; padding: 12px; border: 1px solid var(--sep); border-radius: 14px; }
+	.kind { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: .6px; color: var(--rv-turq-ink); }
+	.wsec { display: flex; flex-direction: column; gap: 8px; padding: 12px; border: 1px solid var(--rv-line); border-radius: 14px; }
 	.wsec h3 { margin: 0; font-size: 15px; }
 	.ntrack { display: grid; grid-template-columns: 1fr 72px; gap: 10px; align-items: center; font-size: 14px; }
 	.ntrack .inp { text-align: center; }

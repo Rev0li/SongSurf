@@ -96,22 +96,22 @@
 		display: flex; align-items: center; justify-content: space-between;
 		width: 100%; padding: var(--s3) var(--s4);
 		background: var(--bg-3); border: none;
-		border-bottom: 1px solid var(--sep);
+		border-bottom: 1px solid var(--rv-line);
 		font-size: 12px; font-weight: 700; letter-spacing: .05em; text-transform: uppercase;
-		color: var(--text-2); cursor: pointer; text-align: left;
+		color: var(--rv-muted); cursor: pointer; text-align: left;
 		transition: background .1s;
 	}
 	.section-title-btn:hover { background: var(--bg-4); }
 
 	.cover-preview-area {
 		padding: var(--s4);
-		border-top: 1px solid rgba(84,84,88,.2);
+		border-top: 1px solid var(--rv-line);
 		display: flex; gap: var(--s4);
 	}
 	.cover-item { display: flex; flex-direction: column; align-items: center; gap: var(--s2); }
 	.cover-thumb {
 		width: 100px; height: 100px; object-fit: cover;
-		border-radius: var(--r-sm); border: 1px solid var(--sep); background: var(--bg-3);
+		border-radius: var(--r-sm); border: 1px solid var(--rv-line); background: var(--bg-3);
 	}
 	.cover-label { font-size: 11px; color: var(--text-3); }
 </style>
