@@ -123,6 +123,7 @@ Maintenance tools (`server/library_audit.py`, UI on `/metadata`):
 - `SONGSURF_PROXY_SECRET` must match the secret Caddy reads on the VPS — rotating it requires restarting both sides. Same constraint for `SONGSURF_EVENTS_SECRET` (activity-event push, `auth/.secrets`).
 - The SongSurf port must never be exposed to the WAN (NAS firewall: LAN + Tailscale only). Without a valid `X-Proxy-Token`, every request gets 401 anyway.
 - CORS (`server/app.py`, ID in `core/config.py`) allows **only** `chrome-extension://<SONGSURF_EXTENSION_ID>`; the ID is pinned by the `key` field of `chrome-extension/manifest.json` (test `test_cors_extension_id_matches_manifest` keeps both in sync). Never re-add `null` or `chrome-extension://*`.
+- Extension: never read the artist from `document.title` (it shows the track playing, and just « YouTube Music » on the « Tout afficher » page): `readArtistName()` reads the visible header `h1`; empty → the server picks the artist per album (SSF-18).
 - Request bodies are capped at 20 MB (`MAX_REQUEST_MB`, rejected in `before_request` — route-level `try/except` would turn Flask's 413 into a 500).
 - `/api/status` only returns the caller's `last_completed` / `last_error` (`_last_*_by_user`); `current_download` is `null` when it belongs to someone else.
 - Frontend changes require a rebuild: Docker multi-stage builds it (`make up --build` / `make deploy-nas`); for local no-Docker dev use `make frontend-dev`.

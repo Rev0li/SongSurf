@@ -243,10 +243,23 @@
     singles: { label: 'EP & Singles', noun: 'EP/single' },
   };
 
+  // Nom de l'artiste, lu dans l'en-tête de la page (SSF-18). Jamais dans le titre
+  // de l'onglet : pendant la lecture il affiche le morceau en cours, et sur la page
+  // « Tout afficher » il vaut juste « YouTube Music ». En-tête introuvable → '' :
+  // le serveur déduit alors l'artiste de chaque album.
+  const ARTIST_HEADER = 'ytmusic-immersive-header-renderer h1, ytmusic-visual-header-renderer h1, ytmusic-header-renderer h1';
+
+  function readArtistName() {
+    // L'appli garde parfois en mémoire l'en-tête de la page précédente, masqué :
+    // seul l'en-tête visible compte.
+    const h1 = [...document.querySelectorAll(ARTIST_HEADER)].find(el => el.offsetParent !== null);
+    return (h1?.textContent || '').replace(/\s+/g, ' ').trim();
+  }
+
   function scrapeReleases(kind) {
     const seen       = new Set();
     const items      = [];
-    const artistName = document.title.replace(/\s*[-–]\s*YouTube Music\s*$/i, '').trim() || '';
+    const artistName = readArtistName();
     const matches    = SHELF_MATCHERS[kind];
 
     function collectFrom(container) {
@@ -288,7 +301,7 @@
     closePanel();
     ensurePanelStyles();
 
-    const artistName = (items[0] && items[0].artist) || document.title.replace(/\s*[-–]\s*YouTube Music\s*$/i, '').trim() || 'Artiste';
+    const artistName = (items[0] && items[0].artist) || readArtistName() || 'Artiste';
     const n = items.length;
     const { label, noun } = RELEASE_KIND_META[kind] || RELEASE_KIND_META.albums;
 
