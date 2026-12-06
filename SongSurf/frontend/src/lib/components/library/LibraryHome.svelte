@@ -100,7 +100,7 @@
 			<Icon name="music" size={32} />
 			<h2>Ta bibliothèque est vide</h2>
 			<p>Ajoute des titres depuis l'onglet Ajouter : ils apparaîtront ici, rangés par artiste et par album.</p>
-			<a class="btn btn-primary with-ico" href="/"><Icon name="plus" />Ajouter de la musique</a>
+			<a class="rv-pill gel with-ico" href="/"><Icon name="plus" />Ajouter de la musique</a>
 		</div>
 	{:else}
 		<label class="search">
@@ -140,7 +140,7 @@
 			{:else}
 				{@render songList(songs.slice(0, limit))}
 				{#if songs.length > limit}
-					<button type="button" class="btn btn-soft" onclick={() => (limit += PAGE)}>Afficher {Math.min(PAGE, songs.length - limit)} titres de plus</button>
+					<button type="button" class="rv-pill" onclick={() => (limit += PAGE)}>Afficher {Math.min(PAGE, songs.length - limit)} titres de plus</button>
 				{/if}
 			{/if}
 		{/if}
@@ -150,7 +150,7 @@
 {#if !isAdmin && songs.length > 0}
 	<div class="recover-space" aria-hidden="true"></div>
 	<div class="recover" class:lifted={$myDownloads.active}>
-		<button type="button" class="btn btn-dark btn-big btn-block" onclick={() => openSheet('recover')}>
+		<button type="button" class="rv-pill solid big block" onclick={() => openSheet('recover')}>
 			<span class="with-ico"><Icon name="down" />Récupérer ma musique</span>
 			<small>{plural(songs.length, 'titre')} · ZIP</small>
 		</button>
@@ -160,7 +160,7 @@
 <style>
 	.sub { margin-top: 4px; font-size: 14px; }
 	.with-ico { display: inline-flex; align-items: center; gap: 8px; }
-	a.btn { text-decoration: none; }
+	a.rv-pill { text-decoration: none; }
 	.tile { text-decoration: none; }
 	.search {
 		display: flex; align-items: center; gap: 8px; padding: 0 12px; border-radius: 12px;
@@ -182,7 +182,7 @@
 		padding: 12px var(--s4); max-width: var(--content-w); margin: 0 auto;
 		background: linear-gradient(to top, var(--rv-bg) 70%, transparent);
 	}
-	.recover .btn { display: flex; justify-content: space-between; align-items: center; }
+	.recover .rv-pill { display: flex; justify-content: space-between; align-items: center; }
 	.recover small { font-weight: 500; opacity: .75; }
 	.recover.lifted { bottom: calc(var(--tabbar-h) + var(--safe-b) + 64px); }
 	.recover-space { height: 72px; }

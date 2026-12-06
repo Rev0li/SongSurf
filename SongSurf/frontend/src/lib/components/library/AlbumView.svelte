@@ -92,14 +92,14 @@
 			<p class="why">{year || 'Année inconnue'} · {plural(located.album.songs?.length ?? 0, 'titre')}{genre ? ` · ${genre}` : ''}</p>
 			<div class="actions">
 				{#if inTodo}
-					<button type="button" class="btn btn-primary btn-sm with-ico" onclick={() => openSheet('fill', { albums: [path], onChanged: reload })}>
+					<button type="button" class="rv-pill gel sm with-ico" onclick={() => openSheet('fill', { albums: [path], onChanged: reload })}>
 						<Icon name="edit" size={16} />À remplir
 					</button>
 				{/if}
-				<button type="button" class="btn btn-soft btn-sm with-ico" onclick={() => openSheet('editAlbum', { albumPath: path })}>
+				<button type="button" class="rv-pill sm with-ico" onclick={() => openSheet('editAlbum', { albumPath: path })}>
 					<Icon name="edit" size={16} />Modifier l'album
 				</button>
-				<button type="button" class="icon-btn" onclick={() => albumMenu(path)} aria-label="Plus d'actions sur l'album"><Icon name="more" /></button>
+				<button type="button" class="rv-icon-btn" onclick={() => albumMenu(path)} aria-label="Plus d'actions sur l'album"><Icon name="more" /></button>
 			</div>
 		</div>
 

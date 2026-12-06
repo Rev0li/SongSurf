@@ -30,15 +30,6 @@
 .ico-16 { width: 16px; height: 16px; }
 .ico-24 { width: 24px; height: 24px; }
 .link-btn { background: none; border: 0; padding: 0; color: var(--rv-turq-ink); font-weight: 600; cursor: pointer; font: inherit; font-weight: 600; }
-.icon-btn {
-  width: 40px; height: 40px; border-radius: 50%; flex: none;
-  display: grid; place-items: center; background: none; border: 0; cursor: pointer; color: var(--rv-muted);
-}
-.icon-btn:hover { background: var(--bg-4); color: var(--rv-ink); }
-.btn-big { padding: 14px 18px; font-size: 16px; border-radius: var(--r-md); }
-.btn-soft { background: var(--bg-4); color: var(--rv-ink); border: 0; }
-.btn-soft:hover:not(:disabled) { background: var(--bg-3); box-shadow: none; }
-.btn-dark { background: var(--rv-ink); color: var(--rv-bg); border: 0; }
 .ss-card {
   background: var(--rv-surface); border: 1px solid var(--rv-line); border-radius: var(--r-lg);
   padding: var(--s4); display: flex; flex-direction: column; gap: var(--s3);
@@ -152,3 +143,13 @@
 @media (prefers-reduced-motion: reduce) {
   .sheet, .sheet-backdrop, .spinner, .bar > i { animation: none !important; transition: none !important; }
 }
+
+/* ── Étiquettes : typo .rv-label de MyCss (mono, majuscules, interlettrage) — SSF-07 ── */
+.group-title, .menu-divider, .tag-expert, .count-pill {
+  font-family: var(--rv-font-mono);
+  font-size: var(--rv-text-label);
+  letter-spacing: var(--rv-track-label);
+  text-transform: uppercase;
+  font-weight: 500;
+}
+.tag-expert { border-radius: var(--rv-radius-xs); }

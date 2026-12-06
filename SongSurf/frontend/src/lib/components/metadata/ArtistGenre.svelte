@@ -93,7 +93,7 @@
 			onkeydown={(e) => e.key === 'Enter' && apply()}
 		/>
 		<button
-			class="btn btn-primary btn-sm"
+			class="rv-pill gel sm"
 			onclick={apply}
 			disabled={saving || !genre.trim()}
 		>

@@ -35,7 +35,7 @@
 			<span class="why">Aucun genre choisi</span>
 		{/if}
 		{#if !open}
-			<button type="button" class="btn btn-soft btn-sm" onclick={() => (open = true)}>{value ? 'Changer' : 'Choisir un genre'}</button>
+			<button type="button" class="rv-pill sm" onclick={() => (open = true)}>{value ? 'Changer' : 'Choisir un genre'}</button>
 		{:else if value}
 			<button type="button" class="link-btn" onclick={() => { open = false; main = null; other = false; }}>Garder</button>
 		{/if}
@@ -47,7 +47,7 @@
 			<div class="gp-row">
 				<input id="{id}-other" class="inp" placeholder="Écris le genre" bind:value={otherText}
 					onkeydown={(e) => { if (e.key === 'Enter') { e.preventDefault(); validateOther(); } }} />
-				<button type="button" class="btn btn-primary btn-sm" onclick={validateOther} disabled={!otherText.trim()}>OK</button>
+				<button type="button" class="rv-pill gel sm" onclick={validateOther} disabled={!otherText.trim()}>OK</button>
 			</div>
 		{:else if !main}
 			{#if suggestion && suggestion !== value}

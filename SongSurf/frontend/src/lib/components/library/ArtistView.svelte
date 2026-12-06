@@ -60,10 +60,10 @@
 			<h1>{artist.name}</h1>
 			<p class="why">{plural(artist.albums.length, 'album')} · {plural(countSongs(artist.albums), 'titre')}</p>
 			<div class="actions">
-				<button type="button" class="btn btn-soft btn-sm with-ico" onclick={async () => changeArtistPicture(path, await pickImage())}>
+				<button type="button" class="rv-pill sm with-ico" onclick={async () => changeArtistPicture(path, await pickImage())}>
 					<Icon name="image" size={16} />Changer la photo
 				</button>
-				<button type="button" class="icon-btn" onclick={() => artistMenu(path)} aria-label="Plus d'actions sur {artist.name}"><Icon name="more" /></button>
+				<button type="button" class="rv-icon-btn" onclick={() => artistMenu(path)} aria-label="Plus d'actions sur {artist.name}"><Icon name="more" /></button>
 			</div>
 		</div>
 
@@ -71,8 +71,8 @@
 			<h2 class="sec-title">Albums</h2>
 			{#if artist.albums.length > 1}
 				<div class="view-toggle" role="group" aria-label="Affichage des albums">
-					<button type="button" class="icon-btn" aria-pressed={view === 'flow'} onclick={() => setView('flow')} title="Cover Flow" aria-label="Cover Flow"><Icon name="flow" /></button>
-					<button type="button" class="icon-btn" aria-pressed={view === 'grid'} onclick={() => setView('grid')} title="Grille" aria-label="Grille"><Icon name="grid" /></button>
+					<button type="button" class="rv-icon-btn" aria-pressed={view === 'flow'} onclick={() => setView('flow')} title="Cover Flow" aria-label="Cover Flow"><Icon name="flow" /></button>
+					<button type="button" class="rv-icon-btn" aria-pressed={view === 'grid'} onclick={() => setView('grid')} title="Grille" aria-label="Grille"><Icon name="grid" /></button>
 				</div>
 			{/if}
 		</div>
@@ -105,6 +105,6 @@
 	.tile { text-decoration: none; }
 	.sec-head { display: flex; align-items: center; justify-content: space-between; gap: var(--s2); }
 	.view-toggle { display: flex; gap: 2px; background: var(--bg-4); border-radius: var(--r-full); padding: 2px; }
-	.view-toggle .icon-btn { width: 34px; height: 34px; }
-	.view-toggle .icon-btn[aria-pressed='true'] { background: var(--rv-surface); color: var(--rv-ink); box-shadow: var(--shadow-soft); }
+	.view-toggle .rv-icon-btn { width: 34px; height: 34px; }
+	.view-toggle .rv-icon-btn[aria-pressed='true'] { background: var(--rv-surface); color: var(--rv-ink); box-shadow: var(--shadow-soft); }
 </style>

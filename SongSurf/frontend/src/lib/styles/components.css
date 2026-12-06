@@ -47,45 +47,17 @@
   color: var(--rv-ink);
 }
 
-/* ── Buttons ─────────────────────────────────────────────────────────────── */
-.btn {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: var(--s2);
-  border: 1px solid var(--rv-line);
-  border-radius: var(--r-md);
-  padding: 10px 16px;
-  font-size: 14px;
-  font-weight: 600;
-  cursor: pointer;
-  transition: opacity .15s, transform .1s, box-shadow .15s;
-  white-space: nowrap;
-  color: var(--rv-ink);
-  background: var(--bg-3);
-  font-family: var(--rv-font-sans);
-  text-decoration: none;
-}
-.btn:hover:not(:disabled) { box-shadow: var(--shadow-soft); }
-.btn:active { transform: scale(.97); }
-.btn:disabled { opacity: .4; cursor: not-allowed; transform: none; }
-
-.btn-primary {
-  background: var(--rv-turq);
-  color: var(--rv-on-accent);
-  border-color: transparent;
-}
-.btn-primary:hover:not(:disabled) { opacity: 0.88; }
-
-.btn-ghost {
-  background: transparent;
-  border: 1px solid var(--rv-line);
-  color: var(--rv-muted);
-}
-.btn-ghost:hover:not(:disabled) { background: var(--bg-3); color: var(--rv-ink); box-shadow: none; }
-
-.btn-sm    { padding: 6px 12px; font-size: 13px; border-radius: var(--r-sm); }
-.btn-block { width: 100%; }
+/* ── Boutons : .rv-pill de MyCss (SSF-07) ────────────────────────────────────
+   .rv-pill (contour) · .gel (action principale, une par écran) · .solid · .big viennent
+   de MyCss. Compléments propres à l'appli : .sm, .block, .danger, et le texte centré
+   (une pilule étirée par une grille ou en pleine largeur garde son libellé au milieu). */
+.rv-pill { justify-content: center; white-space: nowrap; }
+.rv-pill.sm { min-height: 36px; padding: 0 14px; gap: var(--s2); font-size: 14px; }
+.rv-pill.block { display: flex; width: 100%; }
+.rv-pill.danger { background: var(--rv-danger); border-color: var(--rv-danger); color: var(--rv-on-accent); }
+.rv-pill.danger:hover { background: color-mix(in oklab, var(--rv-danger) 86%, var(--rv-ink)); }
+.rv-icon-btn { flex: none; color: var(--rv-muted); }
+.rv-icon-btn:hover { color: var(--rv-ink); }
 
 /* ── Form ────────────────────────────────────────────────────────────────── */
 .form-group  { margin-bottom: var(--s3); }
@@ -164,6 +136,7 @@
 .empty-state-text { color: var(--text-3); font-size: 14px; margin: 0; }
 
 /* ── Responsive (sm < 480px) ─────────────────────────────────────────────── */
+/* Au doigt : cibles de 44 px */
 @media (max-width: 480px) {
-  .btn-sm { min-height: 44px; padding: 10px 14px; }
+  .rv-pill.sm { min-height: 44px; }
 }

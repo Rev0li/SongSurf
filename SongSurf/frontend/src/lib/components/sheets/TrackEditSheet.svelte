@@ -100,7 +100,7 @@
 				<span class="flab">{@html lab('Album', 'TALB')}</span>
 				<div class="album-line">
 					<span class="album-name">{located?.album.name ?? meta.id3?.album ?? '—'}</span>
-					<button type="button" class="btn btn-soft btn-sm with-ico" onclick={() => openSheet('move', { what: 'track', path, onDone: onSaved })}>
+					<button type="button" class="rv-pill sm with-ico" onclick={() => openSheet('move', { what: 'track', path, onDone: onSaved })}>
 						<Icon name="move" size={16} />Déplacer vers…
 					</button>
 				</div>
@@ -148,8 +148,8 @@
 
 	{#snippet foot()}
 		<div class="sheet-foot">
-			<button type="button" class="btn btn-soft" onclick={onClose}>Annuler</button>
-			<button type="button" class="btn btn-primary" onclick={save} disabled={!meta || saving}>{saving ? 'Enregistrement…' : 'Enregistrer'}</button>
+			<button type="button" class="rv-pill" onclick={onClose}>Annuler</button>
+			<button type="button" class="rv-pill gel" onclick={save} disabled={!meta || saving}>{saving ? 'Enregistrement…' : 'Enregistrer'}</button>
 		</div>
 	{/snippet}
 </Sheet>

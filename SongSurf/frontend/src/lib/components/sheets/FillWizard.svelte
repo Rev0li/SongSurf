@@ -203,11 +203,11 @@
 
 	{#snippet foot()}
 		{#if steps.length === 0 || i >= steps.length}
-			<div class="sheet-foot one"><button type="button" class="btn btn-primary" onclick={finish}>Terminé</button></div>
+			<div class="sheet-foot one"><button type="button" class="rv-pill gel" onclick={finish}>Terminé</button></div>
 		{:else}
 			<div class="sheet-foot">
-				<button type="button" class="btn btn-soft" onclick={skip} disabled={saving}>Passer</button>
-				<button type="button" class="btn btn-primary" onclick={saveStep} disabled={saving || !tracks}>
+				<button type="button" class="rv-pill" onclick={skip} disabled={saving}>Passer</button>
+				<button type="button" class="rv-pill gel" onclick={saveStep} disabled={saving || !tracks}>
 					{saving ? 'Enregistrement…' : i + 1 < steps.length ? 'Enregistrer, suivant' : 'Enregistrer'}
 				</button>
 			</div>

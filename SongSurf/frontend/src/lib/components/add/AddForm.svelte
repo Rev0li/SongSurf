@@ -134,10 +134,10 @@
 			disabled={phase === 'analyzing'}
 		/>
 		{#if url}
-			<button class="icon-btn clear" type="button" onclick={reset} aria-label="Effacer le lien"><Icon name="close" size={16} /></button>
+			<button class="rv-icon-btn clear" type="button" onclick={reset} aria-label="Effacer le lien"><Icon name="close" size={16} /></button>
 		{/if}
 	</div>
-	<button class="btn btn-primary btn-block btn-big with-ico" type="button" onclick={pasteFromClipboard} disabled={phase === 'analyzing'}>
+	<button class="rv-pill gel block big with-ico" type="button" onclick={pasteFromClipboard} disabled={phase === 'analyzing'}>
 		<Icon name="clip" />Coller le lien copié
 	</button>
 	<p class="why center">Un appui suffit : le lien est collé et analysé tout seul.</p>
@@ -157,7 +157,7 @@
 		{#if /url|lien/i.test(errorMsg)}
 			<p class="why">Il doit venir de <b>music.youtube.com</b> : un titre, un album ou une playlist.</p>
 		{/if}
-		<button class="btn btn-soft btn-sm self-start" type="button" onclick={reset}>Effacer</button>
+		<button class="rv-pill sm self-start" type="button" onclick={reset}>Effacer</button>
 	</div>
 {:else if phase === 'ready' && extract}
 	<article class="ss-card">
@@ -168,7 +168,7 @@
 				<strong>{isAlbum ? album : title}</strong>
 				<span class="why">{artist}{isAlbum ? '' : ` · ${album}`}{year ? ` · ${year}` : ''}</span>
 			</div>
-			<button class="icon-btn" type="button" onclick={reset} aria-label="Annuler"><Icon name="close" /></button>
+			<button class="rv-icon-btn" type="button" onclick={reset} aria-label="Annuler"><Icon name="close" /></button>
 		</div>
 
 		{#if isAlbum && songs.length > 0}
@@ -198,7 +198,7 @@
 			</div>
 		{/if}
 
-		<button class="btn btn-primary btn-block btn-big with-ico" type="button" onclick={add} disabled={submitting}>
+		<button class="rv-pill gel block big with-ico" type="button" onclick={add} disabled={submitting}>
 			<Icon name="plus" />{submitting ? 'Envoi…' : isAlbum ? `Ajouter les ${songs.length} titres` : 'Ajouter à Ma musique'}
 		</button>
 	</article>

@@ -71,7 +71,7 @@
 				Rien n'est modifié sans validation.
 			</p>
 			{#if error}<p class="save-error">{error}</p>{/if}
-			<button class="btn btn-primary btn-sm" onclick={run} disabled={loading}>
+			<button class="rv-pill gel sm" onclick={run} disabled={loading}>
 				{loading ? '⏳ Audit en cours…' : "🔎 Lancer l'audit"}
 			</button>
 		</div>
@@ -119,11 +119,11 @@
 		{/each}
 
 		<div class="save-bar">
-			<button class="btn btn-ghost btn-sm" onclick={run} disabled={loading || applying}>
+			<button class="rv-pill sm" onclick={run} disabled={loading || applying}>
 				{loading ? '⏳…' : '↻ Relancer'}
 			</button>
 			<button
-				class="btn btn-primary btn-sm"
+				class="rv-pill gel sm"
 				onclick={apply}
 				disabled={changes.length === 0 || applying}
 			>

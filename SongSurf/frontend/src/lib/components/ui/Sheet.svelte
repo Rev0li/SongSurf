@@ -45,7 +45,7 @@
 				<h2>{title}</h2>
 				{#if sub}<div class="sub">{sub}</div>{/if}
 			</div>
-			<button class="icon-btn" type="button" onclick={onClose} aria-label="Fermer"><Icon name="close" /></button>
+			<button class="rv-icon-btn" type="button" onclick={onClose} aria-label="Fermer"><Icon name="close" /></button>
 		</div>
 	{/if}
 	<div class="sheet-body" bind:this={bodyEl}>

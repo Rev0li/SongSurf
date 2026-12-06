@@ -53,14 +53,14 @@
 				{/each}
 			</div>
 			<div class="cm-actions">
-				<button bind:this={cancelBtn} class="btn btn-ghost btn-sm" onclick={() => settle(false)}>
+				<button bind:this={cancelBtn} class="rv-pill sm" onclick={() => settle(false)}>
 					{$confirmState.cancelLabel}
 				</button>
 				<button
 					bind:this={confirmBtn}
-					class="btn btn-sm"
-					class:btn-danger={$confirmState.danger}
-					class:btn-primary={!$confirmState.danger}
+					class="rv-pill sm"
+					class:danger={$confirmState.danger}
+					class:gel={!$confirmState.danger}
 					onclick={() => settle(true)}
 				>
 					{$confirmState.confirmLabel}

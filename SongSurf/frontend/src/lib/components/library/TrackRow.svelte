@@ -23,5 +23,5 @@
 			{#if sub}<span class="row-s">{sub}</span>{/if}
 		</span>
 	</button>
-	<button type="button" class="icon-btn" onclick={onMenu} aria-label="Actions pour {title}"><Icon name="more" /></button>
+	<button type="button" class="rv-icon-btn" onclick={onMenu} aria-label="Actions pour {title}"><Icon name="more" /></button>
 </li>

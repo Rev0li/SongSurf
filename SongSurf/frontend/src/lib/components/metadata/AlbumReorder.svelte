@@ -84,10 +84,10 @@
 	{/each}
 </div>
 <div class="save-bar">
-	<button class="btn btn-ghost btn-sm" onclick={onCancel} disabled={saving}>
+	<button class="rv-pill sm" onclick={onCancel} disabled={saving}>
 		Annuler
 	</button>
-	<button class="btn btn-primary btn-sm" onclick={save} disabled={saving}>
+	<button class="rv-pill gel sm" onclick={save} disabled={saving}>
 		{saving ? '⏳ Écriture…' : `💾 Enregistrer la numérotation (1..${tracks.length})`}
 	</button>
 </div>
