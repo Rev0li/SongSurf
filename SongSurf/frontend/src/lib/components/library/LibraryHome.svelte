@@ -128,9 +128,9 @@
 			{#if found.albums.length}<div class="group-title">Albums</div>{@render albumGrid(found.albums)}{/if}
 			{#if found.songs.length}<div class="group-title">Titres</div>{@render songList(found.songs)}{/if}
 		{:else}
-			<div class="segs" role="tablist" aria-label="Affichage">
+			<div class="seg segs" role="tablist" aria-label="Affichage">
 				{#each [['artists', 'Artistes'], ['albums', 'Albums'], ['songs', 'Titres']] as [k, l] (k)}
-					<button type="button" role="tab" aria-selected={$ui.seg === k} onclick={() => setSeg(k)}>{l}</button>
+					<button type="button" class="rv-key" role="tab" aria-selected={$ui.seg === k} onclick={() => setSeg(k)}>{l}</button>
 				{/each}
 			</div>
 			{#if $ui.seg === 'artists'}
@@ -167,9 +167,7 @@
 		background: var(--bg-4); color: var(--rv-muted);
 	}
 	.search input { flex: 1; min-width: 0; border: 0; background: none; outline: none; padding: 11px 0; color: var(--rv-ink); font: inherit; }
-	.segs { display: grid; grid-template-columns: repeat(3, 1fr); background: var(--bg-4); border-radius: 11px; padding: 3px; }
-	.segs button { padding: 7px 0; border-radius: 9px; border: 0; background: none; font: inherit; font-size: 14px; font-weight: 600; color: var(--rv-muted); cursor: pointer; }
-	.segs button[aria-selected='true'] { background: var(--rv-surface); color: var(--rv-ink); box-shadow: var(--shadow-soft); }
+	.segs { display: grid; grid-template-columns: repeat(3, 1fr); }
 	.todo {
 		display: flex; align-items: center; gap: 12px; width: 100%; text-align: left; padding: 12px 14px;
 		border-radius: 16px; background: var(--rv-warning-soft); border: 0; color: var(--rv-ink); font: inherit; cursor: pointer;

@@ -70,9 +70,9 @@
 		<div class="sec-head">
 			<h2 class="sec-title">Albums</h2>
 			{#if artist.albums.length > 1}
-				<div class="view-toggle" role="group" aria-label="Affichage des albums">
-					<button type="button" class="rv-icon-btn" aria-pressed={view === 'flow'} onclick={() => setView('flow')} title="Cover Flow" aria-label="Cover Flow"><Icon name="flow" /></button>
-					<button type="button" class="rv-icon-btn" aria-pressed={view === 'grid'} onclick={() => setView('grid')} title="Grille" aria-label="Grille"><Icon name="grid" /></button>
+				<div class="seg" role="group" aria-label="Affichage des albums">
+					<button type="button" class="rv-key ico" aria-pressed={view === 'flow'} onclick={() => setView('flow')} title="Cover Flow" aria-label="Cover Flow"><Icon name="flow" /></button>
+					<button type="button" class="rv-key ico" aria-pressed={view === 'grid'} onclick={() => setView('grid')} title="Grille" aria-label="Grille"><Icon name="grid" /></button>
 				</div>
 			{/if}
 		</div>
@@ -104,7 +104,4 @@
 	.with-ico { display: inline-flex; align-items: center; gap: 6px; }
 	.tile { text-decoration: none; }
 	.sec-head { display: flex; align-items: center; justify-content: space-between; gap: var(--s2); }
-	.view-toggle { display: flex; gap: 2px; background: var(--bg-4); border-radius: var(--r-full); padding: 2px; }
-	.view-toggle .rv-icon-btn { width: 34px; height: 34px; }
-	.view-toggle .rv-icon-btn[aria-pressed='true'] { background: var(--rv-surface); color: var(--rv-ink); box-shadow: var(--shadow-soft); }
 </style>

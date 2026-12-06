@@ -52,22 +52,22 @@
 		{:else if !main}
 			{#if suggestion && suggestion !== value}
 				<p class="why">Comme ses autres albums :</p>
-				<div class="chips"><button type="button" class="chip sugg" onclick={() => pick(suggestion)}>{suggestion}</button></div>
+				<div class="chips"><button type="button" class="rv-key chip sugg" onclick={() => pick(suggestion)}>{suggestion}</button></div>
 			{/if}
 			<p class="why">1. Choisis un style (noms en anglais, comme dans Jellyfin)</p>
 			<div class="chips">
 				{#each Object.keys(GENRES) as g (g)}
-					<button type="button" class="chip" onclick={() => (main = g)}>{g}</button>
+					<button type="button" class="rv-key chip" onclick={() => (main = g)}>{g}</button>
 				{/each}
-				<button type="button" class="chip" onclick={() => (other = true)}>Autre…</button>
+				<button type="button" class="rv-key chip" onclick={() => (other = true)}>Autre…</button>
 			</div>
 		{:else}
 			<button type="button" class="link-btn gp-back" onclick={() => (main = null)}>‹ Tous les genres</button>
 			<p class="why">2. Précise si tu veux (facultatif)</p>
 			<div class="chips">
-				<button type="button" class="chip on" onclick={() => pick(main)}>{main}, sans précision</button>
+				<button type="button" class="rv-key chip" aria-pressed="true" onclick={() => pick(main)}>{main}, sans précision</button>
 				{#each GENRES[main] as s (s)}
-					<button type="button" class="chip" onclick={() => pick(`${main}; ${s}`)}>{s}</button>
+					<button type="button" class="rv-key chip" onclick={() => pick(`${main}; ${s}`)}>{s}</button>
 				{/each}
 			</div>
 		{/if}
@@ -80,11 +80,8 @@
 	.gp-back { align-self: flex-start; }
 	.pill { display: inline-flex; padding: 6px 12px; border-radius: var(--r-full); background: var(--bg-4); font-weight: 600; font-size: 14px; overflow-wrap: anywhere; }
 	.chips { display: flex; flex-wrap: wrap; gap: 8px; }
-	.chip {
-		padding: 8px 12px; border-radius: var(--r-full); border: 1px solid var(--rv-line); background: var(--bg-3);
-		color: var(--rv-ink); font: inherit; font-size: 14px; font-weight: 500; cursor: pointer;
-	}
-	.chip:hover { border-color: var(--text-3); }
-	.chip.on { background: var(--rv-ink); color: var(--rv-bg); border-color: var(--rv-ink); }
-	.chip.sugg { border-color: var(--rv-turq); color: var(--rv-turq-ink); font-weight: 600; }
+	/* Puces de genre : touches rétro MyCss (.rv-key) ; la suggestion est mise en avant en turquoise */
+	.chip { padding: 8px 12px; border-radius: var(--rv-radius-sm); font: inherit; font-size: 14px; font-weight: 500; }
+	.chip[aria-pressed='true'] { background: var(--rv-turq-soft); }
+	.chip.sugg { background: var(--rv-turq-soft); color: var(--rv-turq-ink); font-weight: 600; }
 </style>

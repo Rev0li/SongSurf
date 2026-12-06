@@ -1,13 +1,14 @@
 <script>
-	// Barre du haut : retour au portail, logo, compte. Sur grand écran, elle porte
+	// Barre du haut : retour au portail, logo, thème, compte. Sur grand écran, elle porte
 	// aussi les onglets (sur mobile ils sont en bas, voir TabBar).
 	import { page } from '$app/state';
-	import { user } from '$lib/stores.js';
+	import { user, theme } from '$lib/stores.js';
 	import { openSheet } from '$lib/ui/sheets.js';
 	import Icon from '../ui/Icon.svelte';
 
 	let initial = $derived(($user?.pseudo ?? $user?.sub ?? '?').trim().charAt(0).toUpperCase() || '?');
 	let onLibrary = $derived(page.url.pathname.startsWith('/library'));
+	let dark = $derived($theme === 'dark');
 </script>
 
 <header class="topbar">
@@ -16,15 +17,22 @@
 			<Icon name="back" size={16} /><span class="home-label">Mon espace</span>
 		</a>
 		<nav class="top-tabs" aria-label="Navigation">
-			<a href="/" aria-current={onLibrary ? undefined : 'page'}><Icon name="plus" size={18} />Ajouter</a>
-			<a href="/library" aria-current={onLibrary ? 'page' : undefined}><Icon name="music" size={18} />Ma musique</a>
+			<a class="rv-nav-link" href="/" aria-current={onLibrary ? undefined : 'page'}><Icon name="plus" size={18} />Ajouter</a>
+			<a class="rv-nav-link" href="/library" aria-current={onLibrary ? 'page' : undefined}><Icon name="music" size={18} />Ma musique</a>
 		</nav>
 	</div>
 	<a class="logo" href="/" aria-label="SongSurf, accueil">SongSurf</a>
-	<button class="avatar" type="button" onclick={() => openSheet('account')} aria-label="Mon compte ({$user?.pseudo ?? 'inconnu'})">
-		{initial}
-		{#if $user?.role === 'admin'}<span class="badge-admin">ADMIN</span>{/if}
-	</button>
+	<div class="right">
+		<!-- Thème clair / sombre : même place que dans rev0auth (futur en-tête commun) -->
+		<button class="rv-icon-btn theme" type="button" onclick={() => theme.set(dark ? 'light' : 'dark')}
+			aria-label={dark ? 'Passer en thème clair' : 'Passer en thème sombre'} title={dark ? 'Thème clair' : 'Thème sombre'}>
+			<Icon name={dark ? 'sun' : 'moon'} size={20} />
+		</button>
+		<button class="rv-avatar avatar" type="button" onclick={() => openSheet('account')} aria-label="Mon compte ({$user?.pseudo ?? 'inconnu'})">
+			{initial}
+			{#if $user?.role === 'admin'}<span class="badge-admin">ADMIN</span>{/if}
+		</button>
+	</div>
 </header>
 
 <style>
@@ -42,10 +50,9 @@
 	.home:hover { color: var(--rv-ink); }
 	.logo { font-family: var(--font-logo); font-size: clamp(22px, 7vw, 28px); line-height: 1; letter-spacing: .5px; white-space: nowrap; color: var(--rv-ink); text-decoration: none; }
 	.top-tabs { display: none; }
-	.avatar {
-		justify-self: end; position: relative; width: 36px; height: 36px; border-radius: 50%; border: 0; cursor: pointer;
-		background: var(--rv-rose); color: var(--rv-on-accent); font: inherit; font-weight: 700;
-	}
+	.right { justify-self: end; display: flex; align-items: center; gap: var(--s1); }
+	/* Avatar : .rv-avatar de MyCss (cercle bordé d'encre), lettre au centre ; overflow visible pour le badge */
+	.avatar { overflow: visible; display: grid; place-items: center; cursor: pointer; color: var(--rv-ink); font: inherit; font-weight: 700; padding: 0; }
 	.badge-admin {
 		position: absolute; right: -6px; bottom: -4px; font-size: 9px; font-weight: 700; line-height: 1;
 		background: var(--rv-ink); color: var(--rv-bg); border-radius: 6px; padding: 2px 4px;
@@ -55,11 +62,9 @@
 	@media (min-width: 900px) {
 		.logo { font-size: 34px; }
 		.top-tabs { display: flex; gap: var(--s1); }
-		.top-tabs a {
-			display: inline-flex; align-items: center; gap: 6px; padding: 8px 14px; border-radius: var(--r-full);
-			color: var(--rv-muted); text-decoration: none; font-weight: 600; font-size: 14px;
-		}
-		.top-tabs a:hover { color: var(--rv-ink); background: var(--bg-4); }
-		.top-tabs a[aria-current='page'] { color: var(--rv-ink); background: var(--bg-4); }
+		.top-tabs { gap: var(--s3); }
+		/* .rv-nav-link de MyCss ; la page courante garde le soulignement turquoise */
+		.top-tabs a { gap: 6px; color: var(--rv-muted); }
+		.top-tabs a[aria-current='page'] { color: var(--rv-turq-ink); border-bottom-color: currentColor; }
 	}
 </style>

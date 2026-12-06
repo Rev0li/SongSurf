@@ -140,3 +140,14 @@
 @media (max-width: 480px) {
   .rv-pill.sm { min-height: 44px; }
 }
+
+/* ── Touches rétro (.rv-key de MyCss) : choix et onglets — SSF-07 ──
+   .seg : touches collées (comme la vitrine MyCss) ; enfoncée = choisie (aria-selected / aria-pressed). */
+.rv-key { font: inherit; font-weight: 600; }
+.rv-key[aria-selected='true'], .rv-key[aria-pressed='true'] { background: var(--rv-turq-soft); }
+.seg { display: inline-flex; }
+.seg .rv-key { padding: 8px 14px; font-size: 14px; border-radius: 0; }
+.seg .rv-key + .rv-key { margin-left: -1px; }
+.seg .rv-key:first-child { border-radius: var(--rv-radius-sm) 0 0 var(--rv-radius-sm); }
+.seg .rv-key:last-child { border-radius: 0 var(--rv-radius-sm) var(--rv-radius-sm) 0; }
+.seg .rv-key.ico { display: grid; place-items: center; width: 40px; height: 36px; padding: 0; }
