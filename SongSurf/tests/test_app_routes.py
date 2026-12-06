@@ -1332,3 +1332,39 @@ def test_ssf13_queued_items_keep_song_duration(flask_setup):
         assert core_queue._duration('12.7') == 12 and core_queue._duration('abc') == 0
     finally:
         _drain_queue(app_mod)
+
+
+# ── SSF-17 : dossiers système du NAS ─────────────────────────────────────────
+
+def test_library_tree_hides_nas_system_folders(flask_setup):
+    c, music, *_ = flask_setup
+    base = music / uid_for('nas-user')
+    album = base / 'ArtistN' / 'AlbumN'
+    _make_real_mp3(album / 'a.mp3')
+    (base / 'ArtistN' / '@eaDir' / 'folder.png').mkdir(parents=True)  # vignettes du NAS
+    (base / '@eaDir').mkdir()
+
+    r = c.get('/api/library', headers=auth_headers(sub='nas-user'))
+    assert r.status_code == 200
+    artists = r.get_json()['artists']
+    assert [a['name'] for a in artists] == ['ArtistN']
+    assert [al['name'] for al in artists[0]['albums']] == ['AlbumN']
+    assert artists[0]['has_picture'] is False
+
+
+def test_folder_cover_ignores_directory_named_like_a_picture(flask_setup):
+    c, music, *_ = flask_setup
+    album = music / uid_for('nas-user') / 'ArtistN' / 'AlbumDir'
+    (album / 'folder.png').mkdir(parents=True)  # un dossier, pas une image
+    _make_real_mp3(album / 'a.mp3')
+    from mutagen.id3 import ID3, APIC
+    id3 = ID3()
+    id3['APIC'] = APIC(encoding=3, mime='image/png', type=3, desc='', data=_tiny_png_bytes())
+    id3.save(album / 'a.mp3')
+
+    # Avant SSF-17 : « folder.png » trouvé, envoi d'un dossier → erreur → 204.
+    # Maintenant : le dossier est ignoré et la pochette vient du MP3.
+    r = c.get('/api/library/folder-cover?folder_path=ArtistN/AlbumDir',
+              headers=auth_headers(sub='nas-user'))
+    assert r.status_code == 200
+    assert r.data[:3] == b'\xff\xd8\xff'

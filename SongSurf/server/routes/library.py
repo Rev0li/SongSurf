@@ -12,6 +12,7 @@ from mutagen.mp3 import MP3
 
 from auth.provider import admin_only_response, auth_required, get_current_user, is_admin
 from core.config import logger
+from core.fsfilter import library_mp3s, visible_dirs
 from core.storage import _user_music_dir, _user_pseudo
 from core.tags import _sync_mp3_tags
 from organizer import MusicOrganizer
@@ -23,9 +24,9 @@ def _build_library_tree(music_dir: Path) -> dict:
     artists = []
     if not music_dir.exists():
         return {'artists': artists}
-    for top in sorted([d for d in music_dir.iterdir() if d.is_dir()], key=lambda p: p.name.lower()):
+    for top in visible_dirs(music_dir):
         albums = []
-        for album_dir in sorted([d for d in top.iterdir() if d.is_dir()], key=lambda p: p.name.lower()):
+        for album_dir in visible_dirs(top):
             songs = sorted(
                 [f for f in album_dir.iterdir() if f.is_file() and f.suffix.lower() == '.mp3'],
                 key=lambda p: p.name.lower()
@@ -37,7 +38,7 @@ def _build_library_tree(music_dir: Path) -> dict:
             })
         _PIC_NAMES = ('folder.jpg', 'folder.jpeg', 'folder.png', 'folder.webp',
                       'artist.jpg', 'artist.jpeg', 'artist.png', 'artist.webp')
-        has_picture = any((top / n).exists() for n in _PIC_NAMES)
+        has_picture = any((top / n).is_file() for n in _PIC_NAMES)
         artists.append({'name': top.name, 'path': str(top.relative_to(music_dir)), 'albums': albums, 'has_picture': has_picture})
     return {'artists': artists}
 
@@ -140,7 +141,7 @@ def library_move_folder():
             old_parent.rmdir()
 
         old_artist = old_parent.name if old_parent != base else None
-        for mp3 in dst.rglob('*.mp3'):
+        for mp3 in library_mp3s(dst):
             _sync_mp3_tags(mp3, music_dir, old_artist=old_artist)
 
         return jsonify({'success': True, 'new_path': str(dst.relative_to(music_dir))})
@@ -170,7 +171,7 @@ def library_delete_folder():
         if not folder.exists() or not folder.is_dir():
             return jsonify({'success': False, 'error': 'Dossier introuvable'}), 404
 
-        deleted_songs = len(list(folder.rglob('*.mp3')))
+        deleted_songs = len(library_mp3s(folder))
         shutil.rmtree(folder)
 
         # Album supprimé → retire le dossier artiste s'il est devenu vide
@@ -221,10 +222,10 @@ def library_folder_cover():
             ('artist.png', 'image/png'),  ('artist.webp', 'image/webp'),
         ):
             p = folder / name
-            if p.exists():
+            if p.is_file():  # le NAS peut créer un dossier « folder.png » (vignettes)
                 return _image_response(p, mime)
 
-        mp3s = sorted(folder.rglob('*.mp3'), key=lambda p: p.name.lower())
+        mp3s = library_mp3s(folder)
         if not mp3s:
             return '', 204
 
@@ -274,7 +275,7 @@ def library_artist_picture():
             ('artist.png', 'image/png'),  ('artist.webp', 'image/webp'),
         ):
             p = folder / name
-            if p.exists():
+            if p.is_file():  # le NAS peut créer un dossier « folder.png » (vignettes)
                 return _image_response(p, mime)
         return '', 204
     except Exception:

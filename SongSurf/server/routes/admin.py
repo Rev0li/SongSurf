@@ -6,6 +6,7 @@ from flask import Blueprint, jsonify, request
 from auth.provider import admin_only_response, auth_required, get_current_user, is_admin
 from core import config
 from core.config import logger
+from core.fsfilter import library_mp3s
 from core.storage import _user_music_dir
 from core.tags import _EDITABLE_FIELDS, _write_song_tags
 
@@ -205,8 +206,7 @@ def library_set_artist_genre():
         if not folder.exists() or not folder.is_dir():
             return jsonify({'success': False, 'error': 'Dossier introuvable'}), 404
 
-        mp3s = sorted(f for f in folder.rglob('*')
-                      if f.is_file() and f.suffix.lower() == '.mp3')
+        mp3s = library_mp3s(folder)
         updated, errors = 0, []
         for f in mp3s:
             try:
