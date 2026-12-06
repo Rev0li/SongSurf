@@ -38,6 +38,8 @@
 <div class="sheet-backdrop" onclick={onClose} aria-hidden="true"></div>
 <div class="sheet" class:tall role="dialog" aria-modal="true" aria-label={title} tabindex="-1" bind:this={panel} onkeydown={onKeydown}>
 	<div class="sheet-grab" aria-hidden="true"></div>
+	<!-- Barre de fenêtre MyCss, décorative (grand écran seulement, voir app.css) -->
+	<div class="rv-win-bar" aria-hidden="true"><span class="rv-gels"><i class="rv-gel"></i><i class="rv-gel rose"></i><i class="rv-gel ocre"></i></span><span class="rv-win-title"><span>songsurf</span></span></div>
 	{#if title}
 		<div class="sheet-head">
 			{@render lead?.()}

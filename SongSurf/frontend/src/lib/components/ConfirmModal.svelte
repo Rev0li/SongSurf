@@ -81,9 +81,10 @@
 	.cm-card {
 		width: 100%; max-width: 440px;
 		background: var(--rv-surface);
-		border: 1px solid var(--rv-line);
-		border-radius: var(--r-xl, 16px);
-		box-shadow: var(--shadow-hover);
+		/* Fenêtre rétro MyCss : bord d'encre, ombre nette */
+		border: var(--rv-line-w) solid var(--rv-ink);
+		border-radius: var(--rv-radius-window);
+		box-shadow: var(--rv-shadow-hard);
 		padding: var(--s5) var(--s5) var(--s4);
 	}
 	.cm-title { margin: 0 0 var(--s3); font-size: 18px; color: var(--rv-ink); }
