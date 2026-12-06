@@ -126,6 +126,7 @@ Maintenance tools (`server/library_audit.py`, UI on `/metadata`):
 - Extension: never read the artist from `document.title` (it shows the track playing, and just « YouTube Music » on the « Tout afficher » page): `readArtistName()` reads the visible header `h1`; empty → the server picks the artist per album (SSF-18).
 - Request bodies are capped at 20 MB (`MAX_REQUEST_MB`, rejected in `before_request` — route-level `try/except` would turn Flask's 413 into a 500).
 - `/api/status` only returns the caller's `last_completed` / `last_error` (`_last_*_by_user`); `current_download` is `null` when it belongs to someone else.
+- Styling is **MyCss v1.3.0** (CDN, pinned in `frontend/src/app.html`): colours only through `--rv-*` tokens (or the few derived shades in `lib/styles/design-system.css`), never a hard-coded colour; buttons are `.rv-pill` (`gel` = the one main action per screen, `solid`, `big`) plus local `sm`/`block`/`danger`, icon buttons `.rv-icon-btn`. Theme = `data-theme` on `<html>` (localStorage `theme`). Upgrading MyCss = change the version in the 3 links (SSF-07).
 - Frontend changes require a rebuild: Docker multi-stage builds it (`make up --build` / `make deploy-nas`); for local no-Docker dev use `make frontend-dev`.
 - Download cancellation does not exist (dead `cancel_flag` removed in SSF-02); it will come back with feature F2.
 - yt-dlp is **pinned** in `server/requirements.txt` (no update at boot): when YouTube breaks extraction, `make bump-ytdlp` (or `VERSION=…`) then rebuild/`make deploy-nas`.

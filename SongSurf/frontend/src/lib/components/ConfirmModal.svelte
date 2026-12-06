@@ -53,14 +53,14 @@
 				{/each}
 			</div>
 			<div class="cm-actions">
-				<button bind:this={cancelBtn} class="btn btn-ghost btn-sm" onclick={() => settle(false)}>
+				<button bind:this={cancelBtn} class="rv-pill sm" onclick={() => settle(false)}>
 					{$confirmState.cancelLabel}
 				</button>
 				<button
 					bind:this={confirmBtn}
-					class="btn btn-sm"
-					class:btn-danger={$confirmState.danger}
-					class:btn-primary={!$confirmState.danger}
+					class="rv-pill sm"
+					class:danger={$confirmState.danger}
+					class:gel={!$confirmState.danger}
 					onclick={() => settle(true)}
 				>
 					{$confirmState.confirmLabel}
@@ -74,20 +74,21 @@
 	.cm-overlay {
 		position: fixed; inset: 0; z-index: 9500;
 		display: flex; align-items: center; justify-content: center;
-		background: rgba(0, 0, 0, 0.6);
+		background: var(--scrim);
 		padding: var(--s4);
 		backdrop-filter: blur(2px);
 	}
 	.cm-card {
 		width: 100%; max-width: 440px;
-		background: var(--bg-2);
-		border: 1px solid var(--sep);
-		border-radius: var(--r-xl, 16px);
-		box-shadow: 0 12px 48px rgba(0, 0, 0, 0.5);
+		background: var(--rv-surface);
+		/* Fenêtre rétro MyCss : bord d'encre, ombre nette */
+		border: var(--rv-line-w) solid var(--rv-ink);
+		border-radius: var(--rv-radius-window);
+		box-shadow: var(--rv-shadow-hard);
 		padding: var(--s5) var(--s5) var(--s4);
 	}
-	.cm-title { margin: 0 0 var(--s3); font-size: 18px; color: var(--text); }
-	.cm-message { margin: 0 0 var(--s5); color: var(--text-2); line-height: 1.5; }
+	.cm-title { margin: 0 0 var(--s3); font-size: 18px; color: var(--rv-ink); }
+	.cm-message { margin: 0 0 var(--s5); color: var(--rv-muted); line-height: 1.5; }
 	.cm-message p { margin: 0; }
 	.cm-message p:empty { height: var(--s2); }
 	.cm-actions {

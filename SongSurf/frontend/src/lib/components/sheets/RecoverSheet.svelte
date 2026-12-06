@@ -102,20 +102,20 @@
 	{#snippet foot()}
 		{#if zip.status === 'idle' && !sent}
 			<div class="sheet-foot">
-				<button type="button" class="btn btn-soft" onclick={onClose}>Plus tard</button>
-				<button type="button" class="btn btn-dark" onclick={prepare} disabled={nSongs === 0}>Préparer le ZIP</button>
+				<button type="button" class="rv-pill" onclick={onClose}>Plus tard</button>
+				<button type="button" class="rv-pill solid" onclick={prepare} disabled={nSongs === 0}>Préparer le ZIP</button>
 			</div>
 		{:else if zip.status === 'building'}
-			<div class="sheet-foot one"><button type="button" class="btn btn-soft" onclick={onClose}>Fermer</button></div>
+			<div class="sheet-foot one"><button type="button" class="rv-pill" onclick={onClose}>Fermer</button></div>
 		{:else if zip.status === 'ready' && !sent}
-			<div class="sheet-foot one"><button type="button" class="btn btn-dark btn-big with-ico" onclick={download}><Icon name="down" />Récupérer le ZIP</button></div>
+			<div class="sheet-foot one"><button type="button" class="rv-pill solid big with-ico" onclick={download}><Icon name="down" />Récupérer le ZIP</button></div>
 		{:else if sent}
 			<div class="sheet-foot">
-				<button type="button" class="btn btn-soft" onclick={recheck}>Pas reçu ? Revoir</button>
-				<button type="button" class="btn btn-primary" onclick={finished}>Terminé</button>
+				<button type="button" class="rv-pill" onclick={recheck}>Pas reçu ? Revoir</button>
+				<button type="button" class="rv-pill gel" onclick={finished}>Terminé</button>
 			</div>
 		{:else if zip.status === 'error'}
-			<div class="sheet-foot one"><button type="button" class="btn btn-dark" onclick={prepare}>Réessayer</button></div>
+			<div class="sheet-foot one"><button type="button" class="rv-pill solid" onclick={prepare}>Réessayer</button></div>
 		{/if}
 	{/snippet}
 </Sheet>

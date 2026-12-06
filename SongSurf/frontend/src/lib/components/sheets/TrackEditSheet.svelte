@@ -100,7 +100,7 @@
 				<span class="flab">{@html lab('Album', 'TALB')}</span>
 				<div class="album-line">
 					<span class="album-name">{located?.album.name ?? meta.id3?.album ?? '—'}</span>
-					<button type="button" class="btn btn-soft btn-sm with-ico" onclick={() => openSheet('move', { what: 'track', path, onDone: onSaved })}>
+					<button type="button" class="rv-pill sm with-ico" onclick={() => openSheet('move', { what: 'track', path, onDone: onSaved })}>
 						<Icon name="move" size={16} />Déplacer vers…
 					</button>
 				</div>
@@ -148,8 +148,8 @@
 
 	{#snippet foot()}
 		<div class="sheet-foot">
-			<button type="button" class="btn btn-soft" onclick={onClose}>Annuler</button>
-			<button type="button" class="btn btn-primary" onclick={save} disabled={!meta || saving}>{saving ? 'Enregistrement…' : 'Enregistrer'}</button>
+			<button type="button" class="rv-pill" onclick={onClose}>Annuler</button>
+			<button type="button" class="rv-pill gel" onclick={save} disabled={!meta || saving}>{saving ? 'Enregistrement…' : 'Enregistrer'}</button>
 		</div>
 	{/snippet}
 </Sheet>
@@ -158,11 +158,11 @@
 	.album-line { display: flex; align-items: center; justify-content: space-between; gap: var(--s2); }
 	.album-name { font-weight: 600; overflow-wrap: anywhere; }
 	.with-ico { display: inline-flex; align-items: center; gap: 6px; flex: none; }
-	.pair { display: grid; grid-template-columns: 1fr auto 1fr; gap: 8px; align-items: center; color: var(--text-2); font-size: 14px; }
+	.pair { display: grid; grid-template-columns: 1fr auto 1fr; gap: 8px; align-items: center; color: var(--rv-muted); font-size: 14px; }
 	.pair .inp { text-align: center; }
-	.expert { border: 1px solid var(--sep); border-radius: 14px; padding: 4px 12px; }
+	.expert { border: 1px solid var(--rv-line); border-radius: 14px; padding: 4px 12px; }
 	.expert summary { cursor: pointer; padding: 10px 0; font-weight: 600; display: flex; align-items: center; gap: 8px; }
-	.expert[open] summary { border-bottom: 1px solid var(--sep); margin-bottom: 10px; }
+	.expert[open] summary { border-bottom: 1px solid var(--rv-line); margin-bottom: 10px; }
 	.expert .form { padding-bottom: 12px; }
 	.details { height: auto; }
 </style>

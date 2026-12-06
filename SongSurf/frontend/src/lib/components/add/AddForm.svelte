@@ -134,10 +134,10 @@
 			disabled={phase === 'analyzing'}
 		/>
 		{#if url}
-			<button class="icon-btn clear" type="button" onclick={reset} aria-label="Effacer le lien"><Icon name="close" size={16} /></button>
+			<button class="rv-icon-btn clear" type="button" onclick={reset} aria-label="Effacer le lien"><Icon name="close" size={16} /></button>
 		{/if}
 	</div>
-	<button class="btn btn-primary btn-block btn-big with-ico" type="button" onclick={pasteFromClipboard} disabled={phase === 'analyzing'}>
+	<button class="rv-pill gel block big with-ico" type="button" onclick={pasteFromClipboard} disabled={phase === 'analyzing'}>
 		<Icon name="clip" />Coller le lien copié
 	</button>
 	<p class="why center">Un appui suffit : le lien est collé et analysé tout seul.</p>
@@ -157,7 +157,7 @@
 		{#if /url|lien/i.test(errorMsg)}
 			<p class="why">Il doit venir de <b>music.youtube.com</b> : un titre, un album ou une playlist.</p>
 		{/if}
-		<button class="btn btn-soft btn-sm self-start" type="button" onclick={reset}>Effacer</button>
+		<button class="rv-pill sm self-start" type="button" onclick={reset}>Effacer</button>
 	</div>
 {:else if phase === 'ready' && extract}
 	<article class="ss-card">
@@ -168,7 +168,7 @@
 				<strong>{isAlbum ? album : title}</strong>
 				<span class="why">{artist}{isAlbum ? '' : ` · ${album}`}{year ? ` · ${year}` : ''}</span>
 			</div>
-			<button class="icon-btn" type="button" onclick={reset} aria-label="Annuler"><Icon name="close" /></button>
+			<button class="rv-icon-btn" type="button" onclick={reset} aria-label="Annuler"><Icon name="close" /></button>
 		</div>
 
 		{#if isAlbum && songs.length > 0}
@@ -198,7 +198,7 @@
 			</div>
 		{/if}
 
-		<button class="btn btn-primary btn-block btn-big with-ico" type="button" onclick={add} disabled={submitting}>
+		<button class="rv-pill gel block big with-ico" type="button" onclick={add} disabled={submitting}>
 			<Icon name="plus" />{submitting ? 'Envoi…' : isAlbum ? `Ajouter les ${songs.length} titres` : 'Ajouter à Ma musique'}
 		</button>
 	</article>
@@ -208,10 +208,10 @@
 	.paste { display: flex; flex-direction: column; gap: 10px; }
 	.field {
 		display: flex; align-items: center; gap: 10px; min-height: 52px; padding: 0 6px 0 14px;
-		background: var(--bg-2); border: 1px solid var(--sep); border-radius: var(--r-md); color: var(--text-2);
+		background: var(--rv-surface); border: 1px solid var(--rv-line); border-radius: var(--r-md); color: var(--rv-muted);
 	}
-	.field:focus-within { border-color: var(--accent); }
-	.field input { flex: 1; min-width: 0; border: 0; background: none; outline: none; color: var(--text); padding: 14px 0; font: inherit; }
+	.field:focus-within { border-color: var(--rv-turq); }
+	.field input { flex: 1; min-width: 0; border: 0; background: none; outline: none; color: var(--rv-ink); padding: 14px 0; font: inherit; }
 	.field input::placeholder { color: var(--text-3); }
 	.clear { width: 34px; height: 34px; }
 	.with-ico { display: inline-flex; align-items: center; justify-content: center; gap: 8px; }
@@ -221,12 +221,12 @@
 	.fiche { display: flex; gap: var(--s3); align-items: center; }
 	.fiche-txt { flex: 1; min-width: 0; display: flex; flex-direction: column; }
 	.fiche-txt strong { font-size: 17px; overflow-wrap: anywhere; }
-	.kind { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: .6px; color: var(--accent-ink); }
-	.preview { margin: 0; padding-left: 20px; color: var(--text-2); font-size: 14px; }
+	.kind { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: .6px; color: var(--rv-turq-ink); }
+	.preview { margin: 0; padding-left: 20px; color: var(--rv-muted); font-size: 14px; }
 	.more { margin-top: -8px; }
 	.fix-toggle {
 		display: flex; align-items: center; gap: 8px; width: 100%; padding: 10px 12px; border-radius: 12px;
-		background: var(--bg-4); border: 0; color: var(--text); font: inherit; font-weight: 600; font-size: 14px; cursor: pointer;
+		background: var(--bg-4); border: 0; color: var(--rv-ink); font: inherit; font-weight: 600; font-size: 14px; cursor: pointer;
 	}
 	.chev { margin-left: auto; display: inline-flex; transition: transform .2s; }
 	.fix-toggle[aria-expanded='true'] .chev { transform: rotate(180deg); }

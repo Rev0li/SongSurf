@@ -35,8 +35,10 @@
 	.cover {
 		position: relative; flex: none; overflow: hidden; aspect-ratio: 1; width: 100%;
 		display: grid; place-items: center; container-type: inline-size;
-		background: linear-gradient(140deg, hsl(var(--h) 60% 72%), hsl(calc(var(--h) + 45) 50% 46%));
-		color: rgba(255, 255, 255, .95); font-weight: 700; text-shadow: 0 1px 2px rgba(0, 0, 0, .2);
+		/* Sans image : dégradé dans la palette MyCss, la teinte (--h) dose turquoise et rose */
+		--mix: calc(var(--h) / 360 * 100%);
+		background: linear-gradient(140deg, color-mix(in oklab, var(--rv-turq) var(--mix), var(--rv-rose)), color-mix(in oklab, var(--rv-turq) var(--mix), var(--rv-ocre)));
+		color: var(--rv-on-accent); font-weight: 700;
 	}
 	.cover:not([style*="width:"]) span { font-size: 30cqw; }
 	img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }

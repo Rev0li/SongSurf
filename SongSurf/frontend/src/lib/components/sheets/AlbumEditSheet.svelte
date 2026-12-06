@@ -97,8 +97,8 @@
 
 	{#snippet foot()}
 		<div class="sheet-foot">
-			<button type="button" class="btn btn-soft" onclick={onClose}>Annuler</button>
-			<button type="button" class="btn btn-primary" onclick={save} disabled={!loaded || saving}>{saving ? 'Enregistrement…' : 'Enregistrer'}</button>
+			<button type="button" class="rv-pill" onclick={onClose}>Annuler</button>
+			<button type="button" class="rv-pill gel" onclick={save} disabled={!loaded || saving}>{saving ? 'Enregistrement…' : 'Enregistrer'}</button>
 		</div>
 	{/snippet}
 </Sheet>

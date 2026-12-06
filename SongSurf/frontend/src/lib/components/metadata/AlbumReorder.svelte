@@ -84,10 +84,10 @@
 	{/each}
 </div>
 <div class="save-bar">
-	<button class="btn btn-ghost btn-sm" onclick={onCancel} disabled={saving}>
+	<button class="rv-pill sm" onclick={onCancel} disabled={saving}>
 		Annuler
 	</button>
-	<button class="btn btn-primary btn-sm" onclick={save} disabled={saving}>
+	<button class="rv-pill gel sm" onclick={save} disabled={saving}>
 		{saving ? '⏳ Écriture…' : `💾 Enregistrer la numérotation (1..${tracks.length})`}
 	</button>
 </div>
@@ -96,14 +96,14 @@
 	.reorder-hint {
 		padding: var(--s2) var(--s4);
 		font-size: 11px; color: var(--text-3); line-height: 1.5;
-		border-bottom: 1px solid rgba(84,84,88,.2);
+		border-bottom: 1px solid var(--rv-line);
 	}
-	.reorder-hint code { font-size: 10px; background: rgba(0,0,0,.25); padding: 1px 4px; border-radius: 3px; }
+	.reorder-hint code { font-size: 10px; background: var(--bg-4); padding: 1px 4px; border-radius: 3px; }
 
 	/* .track-row.reorder-row : doit l'emporter sur .meta-layout .track-row (metadata.css) */
 	.track-row.reorder-row { cursor: grab; user-select: none; }
 	.track-row.reorder-row:active { cursor: grabbing; }
-	.track-row.reorder-row.reorder-dragging { background: rgba(10,132,255,.12); }
+	.track-row.reorder-row.reorder-dragging { background: var(--rv-turq-soft); }
 	.reorder-grip { flex-shrink: 0; color: var(--text-3); font-size: 13px; }
 	.reorder-arrows { flex-shrink: 0; display: flex; gap: 2px; }
 	.reorder-arrow {
@@ -113,6 +113,6 @@
 		border-radius: 3px;
 		transition: color .1s, background .1s;
 	}
-	.reorder-arrow:hover { color: var(--text); background: rgba(255,255,255,.08); }
+	.reorder-arrow:hover { color: var(--rv-ink); background: var(--bg-4); }
 	.reorder-arrow:disabled { opacity: .3; pointer-events: none; }
 </style>

@@ -12,11 +12,17 @@
 	<meta name="apple-mobile-web-app-capable" content="yes" />
 	<meta name="apple-mobile-web-app-title" content="SongSurf" />
 	<meta name="apple-mobile-web-app-status-bar-style" content="default" />
-	<meta name="theme-color" content="#F7F4EF" />
-	<script>try{if(localStorage.getItem('theme')==='dark')document.documentElement.classList.add('dark')}catch{}</script>
-	<!-- Geist (texte courant) via Bunny Fonts — uniformisé avec auth. JGS reste pour les titres. -->
-	<link rel="preconnect" href="https://fonts.bunny.net" />
-	<link href="https://fonts.bunny.net/css?family=geist:400,500,600,700|geist-mono:400,500" rel="stylesheet" />
+	<meta name="theme-color" content="#EEECE8" />
+	<!-- Thème posé avant le rendu (anti-flash) : data-theme est lu par rv-tokens. Clair par défaut. -->
+	<script>try{var t=localStorage.getItem('theme')==='dark'?'dark':'light';document.documentElement.dataset.theme=t;if(t==='dark')document.querySelector('meta[name=theme-color]').content='#121113'}catch{}</script>
+	<!-- MyCss v1.3.0 (version figée, SSF-07) : tokens, socle de page, composants -->
+	<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/Rev0li/MyCss@v1.3.0/dist/rv-tokens.css" />
+	<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/Rev0li/MyCss@v1.3.0/dist/rv-base.css" />
+	<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/Rev0li/MyCss@v1.3.0/dist/rv-components.css" />
+	<!-- Polices MyCss : Schibsted Grotesk (texte), Pixelify Sans (barres de fenêtre), JetBrains Mono (étiquettes) -->
+	<link rel="preconnect" href="https://fonts.googleapis.com" />
+	<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+	<link href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400..900&family=Pixelify+Sans:wght@400..600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
 	%sveltekit.head%
 </head>
 <body data-sveltekit-preload-data="off">

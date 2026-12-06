@@ -46,5 +46,5 @@
 	.psub-top { margin-top: 4px; font-size: 14px; }
 	.center { text-align: center; }
 	.help h2 { margin: 0; font-size: 15px; }
-	.help ol { margin: 0; padding-left: 20px; display: flex; flex-direction: column; gap: 4px; color: var(--text-2); font-size: 14px; }
+	.help ol { margin: 0; padding-left: 20px; display: flex; flex-direction: column; gap: 4px; color: var(--rv-muted); font-size: 14px; }
 </style>

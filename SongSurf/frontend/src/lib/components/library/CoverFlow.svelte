@@ -245,8 +245,8 @@
 	.cf {
 		--w: min(240px, 36vw);
 		display: flex; flex-direction: column; gap: 4px; padding-bottom: 14px;
-		border-radius: 20px; overflow: hidden; color: #fff;
-		background: radial-gradient(120% 90% at 50% 35%, #2a2a2a 0%, #0b0b0b 60%, #000 100%);
+		border-radius: 20px; overflow: hidden; color: var(--rv-band-ink);
+		background: radial-gradient(120% 90% at 50% 35%, var(--rv-band-2) 0%, var(--rv-band) 70%);
 	}
 	.flow {
 		position: relative; height: calc(var(--w) * 1.42); overflow: hidden;
@@ -258,7 +258,7 @@
 	.item {
 		position: absolute; left: 50%; top: calc(var(--w) * 0.12); width: var(--w);
 		margin-left: calc(var(--w) / -2); border-radius: 4px; text-decoration: none; will-change: transform;
-		-webkit-box-reflect: below 2px linear-gradient(transparent, transparent 62%, rgba(255, 255, 255, .32));
+		-webkit-box-reflect: below 2px linear-gradient(transparent, transparent 62%, color-mix(in oklab, var(--rv-band-ink) 32%, transparent));
 		-webkit-tap-highlight-color: transparent; -webkit-user-drag: none;
 		/* Bords nets quand la pochette est inclinée (anticrénelage des plans 3D). */
 		backface-visibility: hidden; -webkit-backface-visibility: hidden; outline: 1px solid transparent;
@@ -272,10 +272,10 @@
 		isolation: isolate;
 	}
 	.item :global(img) { -webkit-user-drag: none; pointer-events: none; }
-	.item:focus-visible { outline: 3px solid var(--primary); outline-offset: 3px; }
+	.item:focus-visible { outline: var(--rv-focus-ring); outline-offset: var(--rv-focus-offset); }
 	.caption { display: flex; flex-direction: column; align-items: center; text-align: center; gap: 2px; padding: 0 var(--s4); min-height: 40px; }
 	.name { font-weight: 700; font-size: 15px; display: inline-flex; align-items: center; gap: 6px; overflow-wrap: anywhere; }
-	.meta { font-size: 12.5px; color: rgba(255, 255, 255, .6); }
-	.badge { width: 20px; height: 20px; border-radius: 50%; display: inline-grid; place-items: center; background: var(--orange); color: #111; flex: none; }
+	.meta { font-size: 12.5px; color: var(--rv-band-muted); }
+	.badge { width: 20px; height: 20px; border-radius: 50%; display: inline-grid; place-items: center; background: var(--rv-warning); color: var(--rv-on-accent); flex: none; }
 	@media (min-width: 900px) { .cf { --w: 240px; } }
 </style>

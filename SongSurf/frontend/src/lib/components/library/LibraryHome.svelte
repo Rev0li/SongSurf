@@ -100,7 +100,7 @@
 			<Icon name="music" size={32} />
 			<h2>Ta bibliothèque est vide</h2>
 			<p>Ajoute des titres depuis l'onglet Ajouter : ils apparaîtront ici, rangés par artiste et par album.</p>
-			<a class="btn btn-primary with-ico" href="/"><Icon name="plus" />Ajouter de la musique</a>
+			<a class="rv-pill gel with-ico" href="/"><Icon name="plus" />Ajouter de la musique</a>
 		</div>
 	{:else}
 		<label class="search">
@@ -128,9 +128,9 @@
 			{#if found.albums.length}<div class="group-title">Albums</div>{@render albumGrid(found.albums)}{/if}
 			{#if found.songs.length}<div class="group-title">Titres</div>{@render songList(found.songs)}{/if}
 		{:else}
-			<div class="segs" role="tablist" aria-label="Affichage">
+			<div class="seg segs" role="tablist" aria-label="Affichage">
 				{#each [['artists', 'Artistes'], ['albums', 'Albums'], ['songs', 'Titres']] as [k, l] (k)}
-					<button type="button" role="tab" aria-selected={$ui.seg === k} onclick={() => setSeg(k)}>{l}</button>
+					<button type="button" class="rv-key" role="tab" aria-selected={$ui.seg === k} onclick={() => setSeg(k)}>{l}</button>
 				{/each}
 			</div>
 			{#if $ui.seg === 'artists'}
@@ -140,7 +140,7 @@
 			{:else}
 				{@render songList(songs.slice(0, limit))}
 				{#if songs.length > limit}
-					<button type="button" class="btn btn-soft" onclick={() => (limit += PAGE)}>Afficher {Math.min(PAGE, songs.length - limit)} titres de plus</button>
+					<button type="button" class="rv-pill" onclick={() => (limit += PAGE)}>Afficher {Math.min(PAGE, songs.length - limit)} titres de plus</button>
 				{/if}
 			{/if}
 		{/if}
@@ -150,7 +150,7 @@
 {#if !isAdmin && songs.length > 0}
 	<div class="recover-space" aria-hidden="true"></div>
 	<div class="recover" class:lifted={$myDownloads.active}>
-		<button type="button" class="btn btn-dark btn-big btn-block" onclick={() => openSheet('recover')}>
+		<button type="button" class="rv-pill solid big block" onclick={() => openSheet('recover')}>
 			<span class="with-ico"><Icon name="down" />Récupérer ma musique</span>
 			<small>{plural(songs.length, 'titre')} · ZIP</small>
 		</button>
@@ -160,29 +160,27 @@
 <style>
 	.sub { margin-top: 4px; font-size: 14px; }
 	.with-ico { display: inline-flex; align-items: center; gap: 8px; }
-	a.btn { text-decoration: none; }
+	a.rv-pill { text-decoration: none; }
 	.tile { text-decoration: none; }
 	.search {
 		display: flex; align-items: center; gap: 8px; padding: 0 12px; border-radius: 12px;
-		background: var(--bg-4); color: var(--text-2);
+		background: var(--bg-4); color: var(--rv-muted);
 	}
-	.search input { flex: 1; min-width: 0; border: 0; background: none; outline: none; padding: 11px 0; color: var(--text); font: inherit; }
-	.segs { display: grid; grid-template-columns: repeat(3, 1fr); background: var(--bg-4); border-radius: 11px; padding: 3px; }
-	.segs button { padding: 7px 0; border-radius: 9px; border: 0; background: none; font: inherit; font-size: 14px; font-weight: 600; color: var(--text-2); cursor: pointer; }
-	.segs button[aria-selected='true'] { background: var(--bg-2); color: var(--text); box-shadow: 0 1px 4px rgba(0, 0, 0, .08); }
+	.search input { flex: 1; min-width: 0; border: 0; background: none; outline: none; padding: 11px 0; color: var(--rv-ink); font: inherit; }
+	.segs { display: grid; grid-template-columns: repeat(3, 1fr); }
 	.todo {
 		display: flex; align-items: center; gap: 12px; width: 100%; text-align: left; padding: 12px 14px;
-		border-radius: 16px; background: var(--warn-soft); border: 0; color: var(--text); font: inherit; cursor: pointer;
+		border-radius: 16px; background: var(--rv-warning-soft); border: 0; color: var(--rv-ink); font: inherit; cursor: pointer;
 	}
-	.todo-ic { width: 36px; height: 36px; border-radius: 50%; background: var(--orange); color: #111; display: grid; place-items: center; flex: none; }
+	.todo-ic { width: 36px; height: 36px; border-radius: 50%; background: var(--rv-warning); color: var(--rv-on-accent); display: grid; place-items: center; flex: none; }
 	.todo-txt { flex: 1; min-width: 0; display: flex; flex-direction: column; }
-	.todo-txt small { color: var(--text-2); font-size: 13px; }
+	.todo-txt small { color: var(--rv-muted); font-size: 13px; }
 	.recover {
 		position: fixed; z-index: 150; left: 0; right: 0; bottom: calc(var(--tabbar-h) + var(--safe-b));
 		padding: 12px var(--s4); max-width: var(--content-w); margin: 0 auto;
-		background: linear-gradient(to top, var(--bg) 70%, transparent);
+		background: linear-gradient(to top, var(--rv-bg) 70%, transparent);
 	}
-	.recover .btn { display: flex; justify-content: space-between; align-items: center; }
+	.recover .rv-pill { display: flex; justify-content: space-between; align-items: center; }
 	.recover small { font-weight: 500; opacity: .75; }
 	.recover.lifted { bottom: calc(var(--tabbar-h) + var(--safe-b) + 64px); }
 	.recover-space { height: 72px; }
