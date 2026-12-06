@@ -19,6 +19,7 @@ import unicodedata
 from datetime import datetime
 import mimetypes
 from PIL import Image
+from core.fsfilter import is_system_name
 import io
 import logging
 
@@ -222,7 +223,7 @@ class MusicOrganizer:
         try:
             if not parent_dir.exists():
                 return []
-            return [p.name for p in parent_dir.iterdir() if p.is_dir()]
+            return [p.name for p in parent_dir.iterdir() if p.is_dir() and not is_system_name(p.name)]
         except Exception:
             return []
 

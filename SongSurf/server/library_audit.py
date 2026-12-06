@@ -17,6 +17,7 @@ from pathlib import Path
 
 from mutagen.id3 import ID3, ID3NoHeaderError
 
+from core.fsfilter import visible_dirs
 from genre_lookup import lookup_album_info, lookup_album_tracks
 from genre_lookup import _normalize
 
@@ -249,8 +250,7 @@ def audit_artist(artist_dir: Path, music_dir: Path, album_lookup=None,
     artist_name = artist_dir.name
     albums = []
     total = 0
-    for album_dir in sorted([d for d in artist_dir.iterdir() if d.is_dir()],
-                            key=lambda p: p.name.lower()):
+    for album_dir in visible_dirs(artist_dir):
         itunes = album_lookup(artist_name, album_dir.name) or {}
         tracks, recs, warns = _audit_album(artist_name, album_dir, music_dir, itunes,
                                            track_lookup=track_lookup)

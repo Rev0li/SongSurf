@@ -7,6 +7,7 @@ from flask import Blueprint, jsonify, request
 
 from auth.provider import auth_required, get_current_user
 from core.config import logger
+from core.fsfilter import visible_dirs
 from core.storage import _user_music_dir
 from core.tags import _album_status, _read_full_meta, _write_song_tags
 
@@ -110,10 +111,8 @@ def library_todo():
         music_dir = _user_music_dir(user)
         albums = []
         if music_dir.exists():
-            for artist_dir in sorted((d for d in music_dir.iterdir() if d.is_dir()),
-                                     key=lambda p: p.name.lower()):
-                for album_dir in sorted((d for d in artist_dir.iterdir() if d.is_dir()),
-                                        key=lambda p: p.name.lower()):
+            for artist_dir in visible_dirs(music_dir):
+                for album_dir in visible_dirs(artist_dir):
                     st = _album_status(album_dir, music_dir)
                     if st and not st['complete']:
                         albums.append({**st, 'artist': artist_dir.name,
@@ -146,8 +145,7 @@ def library_album_status():
             return jsonify({'success': False, 'error': 'Dossier introuvable'}), 404
 
         albums = []
-        for album_dir in sorted([d for d in folder.iterdir() if d.is_dir()],
-                                key=lambda p: p.name.lower()):
+        for album_dir in visible_dirs(folder):
             st = _album_status(album_dir, music_dir)
             if st:
                 albums.append(st)

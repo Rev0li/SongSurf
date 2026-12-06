@@ -68,7 +68,7 @@ There are no login forms, password auth, guest sessions or JWT anymore (`?token=
 |---|---|
 | `server/app.py` | Flask app creation, CORS, request size limit, blueprint registration, startup (~125 lines) |
 | `server/auth/` | `provider.py`: the only interface (`get_current_user()`, `auth_required`, `is_admin`, 401 response) · `portal.py`: `X-Proxy-Token` proof + `X-User-*` · `dev.py`: local dev user |
-| `server/core/` | `config.py`: env settings, data dirs, loggers · `storage.py`: per-user dirs and cookies · `queue.py`: queue state, `store`, daily quota, enqueue, `downloader` · `worker.py`: download worker, cookie errors, clean stop · `progress.py`: estimated % · `tags.py`: read/write ID3 |
+| `server/core/` | `config.py`: env settings, data dirs, loggers · `storage.py`: per-user dirs and cookies · `fsfilter.py`: folders the library ignores (NAS `@eaDir`, hidden) · `queue.py`: queue state, `store`, daily quota, enqueue, `downloader` · `worker.py`: download worker, cookie errors, clean stop · `progress.py`: estimated % · `tags.py`: read/write ID3 |
 | `server/routes/` | Blueprints, same URLs: `download.py` (status, extract, download) · `extension.py` · `library.py` · `metadata.py` · `admin.py` (numbering, artist genre, iTunes audit, dl-logs) · `zip.py` · `pages.py` (SPA, static files, logout, `/api/me`, `/ping`) |
 | `server/downloader.py` | yt-dlp wrapper: metadata extraction (single + playlist/album), MP3 download to temp, progress tracking, artist list normalization |
 | `server/state_store.py` | `StateStore` (SQLite): persistent queue with round-robin `claim_next`/`finish`, daily counters, ZIP export state; `round_robin_order()` pure helper |
@@ -131,6 +131,7 @@ Maintenance tools (`server/library_audit.py`, UI on `/metadata`):
 - Both services run under **waitress** (single process, multi-thread — never gunicorn multi-process: queue/status state is process-global) with `init: true` (tini). SIGTERM → clean exit 0 (SongSurf deletes the current song's temp files; incomplete `*.part`/`*.temp.*` are also purged at boot).
 - Values that can be rebound (`config.BASE_MUSIC_DIR`, `config.DEV_MODE`, `queue.store`…) are always read as `config.X` / `queue.store`, never imported by name. `core/` never imports `auth/` or `routes/`.
 - Healthcheck uses `$${FLASK_PORT}` (resolved inside the container) — `${…}` would be resolved from the host `.env` and hit the wrong port.
+- Walking the library: use `core/fsfilter.py` (`visible_dirs`, `library_mp3s`), never a bare `iterdir()`/`rglob()`: the Synology NAS creates `@eaDir` thumbnail folders next to indexed files (even a folder named `folder.png/` or `title.mp3/`), which showed up as empty albums before SSF-17.
 - Path containment checks use `Path.is_relative_to()` everywhere (migrated 2026-06); never reintroduce `str.startswith()` (prefix-match flaw: `/music/user` matches `/music/user2`).
 - Extension DOM scraping of music.youtube.com is fragile (virtual scrolling, selector drift) — see memory/project notes.
 - The zsh `chpwd` hook on this dev machine (eza tree) hangs non-interactive shells: use `git -C <path>` instead of `cd && git`.
