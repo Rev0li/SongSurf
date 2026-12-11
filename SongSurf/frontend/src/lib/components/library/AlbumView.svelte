@@ -11,20 +11,16 @@
 	import Icon from '../ui/Icon.svelte';
 	import Cover from '../ui/Cover.svelte';
 	import TrackRow from './TrackRow.svelte';
-	import { beforeNavigate } from '$app/navigation';
-	import { zoomFrom } from '$lib/ui/albumZoom.js';
+	import { rememberAlbum } from './CoverFlow.svelte';
 
 	let { path, onBack } = $props();
 
 	let located = $derived(findAlbum($tree, path));
 
-	// Vol de pochette (lib/ui/albumZoom.js) : à l'arrivée, la pochette touchée se
-	// pose sur data-zoom-hero ; en repartant vers l'artiste ou « Ma musique »,
-	// elle revient se poser à sa place dans le Cover Flow / la grille.
-	let heroEl = $state();
-	beforeNavigate(({ to, willUnload }) => {
-		if (willUnload || !heroEl || to?.url.pathname !== '/library' || to.url.searchParams.has('album')) return;
-		zoomFrom(heroEl, path, null, 'back');
+	// Retour vers l'artiste : son Cover Flow s'ouvre sur cet album (la pochette s'y repose de face).
+	$effect(() => {
+		const a = located?.artist;
+		if (a) rememberAlbum(a.path, (a.albums ?? []).findIndex((x) => x.path === path));
 	});
 	let tracks = $state(null);
 	let loadedFor = '';
@@ -86,10 +82,10 @@
 		{/if}
 	{:else}
 		<div class="hero">
-			<div class="cover" bind:this={heroEl} data-zoom-hero={path}><Cover src={coverUrl(path)} label={located.album.name} radius={16} /></div>
+			<div class="cover" data-vt="album:{path}"><Cover src={coverUrl(path)} label={located.album.name} radius={16} /></div>
 			<h1>{located.album.name}</h1>
 			{#if located.artist}<a class="link-btn" href={artistUrl(located.artist.path)}>{located.artist.name}</a>{/if}
-			<p class="why">{year || 'Année inconnue'} · {plural(located.album.songs?.length ?? 0, 'titre')}{genre ? ` · ${genre}` : ''}</p>
+			<p class="why">{year || 'Année inconnue'} · {plural(located.album.songs?.length ?? 0, 'titre')}{genre ? ` · ${genre.split(/\s*;\s*/).join(' · ')}` : ''}</p>
 			<div class="actions">
 				{#if inTodo}
 					<button type="button" class="rv-pill gel sm with-ico" onclick={() => openSheet('fill', { albums: [path], onChanged: reload })}>

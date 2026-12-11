@@ -3,11 +3,13 @@
 	// à l'accueil de la bibliothèque, comme dans une appli de musique.
 	import { page } from '$app/state';
 	import Icon from '../ui/Icon.svelte';
+	import { tabInk } from '$lib/ui/motion.js';
 
 	let onLibrary = $derived(page.url.pathname.startsWith('/library'));
 </script>
 
-<nav class="tabbar" aria-label="Navigation">
+<nav class="tabbar" aria-label="Navigation" use:tabInk={{ selector: '[aria-current="page"]', key: onLibrary }}>
+	<span class="ink" aria-hidden="true"></span>
 	<a href="/" aria-current={onLibrary ? undefined : 'page'}><Icon name="plus" size={24} />Ajouter</a>
 	<a href="/library" aria-current={onLibrary ? 'page' : undefined}><Icon name="music" size={24} />Ma musique</a>
 </nav>
@@ -26,5 +28,10 @@
 	}
 	a[aria-current='page'] { color: var(--rv-ink); }
 	a[aria-current='page'] :global(.ico) { color: var(--rv-turq-ink); }
+	/* Trait turquoise au-dessus de l'onglet courant, qui glisse d'un onglet à l'autre (lib/ui/motion.js) */
+	.ink { position: absolute; left: 0; top: 0; pointer-events: none; }
+	.ink::before { content: ''; position: absolute; top: -1px; left: 50%; width: 36px; margin-left: -18px; height: 3px; border-radius: 0 0 3px 3px; background: var(--rv-turq-ink); }
+	.ink:global([data-ready]) { transition: transform .45s cubic-bezier(.3, .7, .2, 1); }
+	@media (prefers-reduced-motion: reduce) { .ink:global([data-ready]) { transition: none; } }
 	@media (min-width: 900px) { .tabbar { display: none; } }
 </style>

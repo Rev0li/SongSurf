@@ -151,3 +151,9 @@
 .seg .rv-key:first-child { border-radius: var(--rv-radius-sm) 0 0 var(--rv-radius-sm); }
 .seg .rv-key:last-child { border-radius: 0 var(--rv-radius-sm) var(--rv-radius-sm) 0; }
 .seg .rv-key.ico { display: grid; place-items: center; width: 40px; height: 36px; padding: 0; }
+/* Touches collées : pas d'enfoncement (la touche décalée passait devant sa voisine),
+   seule la couleur indique le choix. */
+.seg .rv-key, .seg .rv-key:active, .seg .rv-key[aria-selected='true'], .seg .rv-key[aria-pressed='true'] {
+  transform: none; box-shadow: 2px 2px 0 var(--rv-hard);
+}
+.seg .rv-key[aria-selected='true'], .seg .rv-key[aria-pressed='true'] { color: var(--rv-turq-ink); }

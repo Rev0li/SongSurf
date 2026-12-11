@@ -15,6 +15,8 @@
 	import TabBar from '$lib/components/shell/TabBar.svelte';
 	import MiniBar from '$lib/components/shell/MiniBar.svelte';
 	import SheetHost from '$lib/components/sheets/SheetHost.svelte';
+	import { page } from '$app/state';
+	import { fadeIn } from '$lib/ui/motion.js';
 	/**
 	 * @typedef {Object} Props
 	 * @property {import('svelte').Snippet} [children]
@@ -22,6 +24,8 @@
 
 	/** @type {Props} */
 	let { children } = $props();
+	// Ajouter ⇄ Ma musique : le nouveau contenu entre en fondu (les barres ne bougent pas).
+	let section = $derived(page.url.pathname.startsWith('/library') ? 'library' : 'add');
 
 	let pollInterval;
 	let unsubTheme;
@@ -83,7 +87,7 @@
 
 <TopBar />
 <main class="shell-main">
-	{@render children?.()}
+	{#key section}<div in:fadeIn>{@render children?.()}</div>{/key}
 </main>
 <MiniBar />
 <TabBar />

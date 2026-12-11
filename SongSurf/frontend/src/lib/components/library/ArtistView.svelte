@@ -7,7 +7,6 @@
 	import CoverFlow from './CoverFlow.svelte';
 	import { tick } from 'svelte';
 	import { snapshot, morph } from '$lib/ui/coverMorph.js';
-	import { zoomFrom } from '$lib/ui/albumZoom.js';
 
 	let { path, onBack } = $props();
 
@@ -56,7 +55,7 @@
 		{/if}
 	{:else}
 		<div class="hero">
-			<div class="avatar"><Cover src={artist.has_picture ? pictureUrl(path) : ''} label={artist.name} round /></div>
+			<div class="avatar" data-vt="artist:{path}"><Cover src={artist.has_picture ? pictureUrl(path) : ''} label={artist.name} round /></div>
 			<h1>{artist.name}</h1>
 			<p class="why">{plural(artist.albums.length, 'album')} · {plural(countSongs(artist.albums), 'titre')}</p>
 			<div class="actions">
@@ -82,9 +81,9 @@
 			{:else}
 				<div class="grid-albums">
 					{#each artist.albums as album (album.path)}
-						<a class="tile" href={albumUrl(album.path)} data-morph={album.path} onclick={(e) => zoomFrom(e.currentTarget.querySelector('.cover'), album.path, e)}>
+						<a class="tile" href={albumUrl(album.path)} data-morph={album.path} data-vt="album:{album.path}">
 							<Cover src={coverUrl(album.path)} label={album.name} radius={14} />
-							{#if todoSet.has(album.path)}<span class="tile-badge" title="Infos à compléter"><Icon name="warn" size={14} /></span>{/if}
+							{#if todoSet.has(album.path)}<span class="tile-badge" title="Infos à compléter" aria-label="Infos à compléter"></span>{/if}
 							<span class="tile-name">{album.name}</span>
 							<span class="tile-meta">{plural(album.songs?.length ?? 0, 'titre')}</span>
 						</a>
