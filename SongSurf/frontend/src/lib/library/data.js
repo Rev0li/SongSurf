@@ -5,6 +5,7 @@ import { api } from '$lib/api.js';
 
 // ── localStorage (préfixe ssf.*) ────────────────────────────────────────────
 const LS_TREE = 'ssf.lib.tree';
+const LS_TODO = 'ssf.lib.todo';
 const LS_IMGV = 'ssf.meta.imgv'; // clé historique gardée : les images déjà en cache restent valides
 
 function lsGet(key) {
@@ -33,12 +34,16 @@ export async function refreshTree() {
 }
 
 // ── À remplir : [{path, name, artist, artist_path, tracks, missing{genre,year,track_number}, genres}] ──
-export const todo = writable(null);
+// Gardé en cache comme l'arbre : le bandeau « À remplir » est là dès l'affichage
+// au lieu d'arriver après coup et de pousser les onglets sous le doigt.
+export const todo = writable(lsJson(LS_TODO, null));
 
 export async function refreshTodo() {
 	try {
 		const data = await api.todo();
-		todo.set(data.albums ?? []);
+		const list = data.albums ?? [];
+		todo.set(list);
+		lsSet(LS_TODO, JSON.stringify(list));
 	} catch { /* ignore */ }
 }
 
@@ -120,6 +125,10 @@ export function pastedImage(e) {
 }
 
 // ── Textes ────────────────────────────────────────────────────────────────────
-export const songTitle = (name) => String(name ?? '').replace(/\.mp3$/i, '');
+// « 1. Intro » / « 02 - Titre » → « Intro » / « Titre » : le numéro de piste n'est pas le titre.
+export const songTitle = (name) => String(name ?? '').replace(/\.mp3$/i, '').replace(/^\d{1,3}\s*[.)_-]\s+(?=\S)/, '');
+const collator = new Intl.Collator('fr', { sensitivity: 'base', ignorePunctuation: true, numeric: true });
+/** Tri alphabétique tolérant : accents, casse et ponctuation (« ¿Quién » avec les Q). */
+export const byTitle = (a, b) => collator.compare(a, b);
 export const plural = (n, word, pluralWord = word + 's') => `${n} ${n > 1 ? pluralWord : word}`;
 export const countSongs = (albums) => (albums ?? []).reduce((n, al) => n + (al.songs?.length ?? 0), 0);

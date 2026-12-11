@@ -48,6 +48,8 @@ button, input, textarea, select { font-family: inherit; }
 
 /* rv-base pose fond, encre, police et focus ; SongSurf garde une taille de texte d'appli. */
 html, body { margin: 0; padding: 0; }
+/* Place de la barre de défilement toujours réservée : pas de saut horizontal entre pages courtes et longues. */
+html { scrollbar-gutter: stable; }
 body {
   font-size: 15px;
   line-height: 1.5;

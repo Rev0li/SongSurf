@@ -15,6 +15,8 @@
 	import TabBar from '$lib/components/shell/TabBar.svelte';
 	import MiniBar from '$lib/components/shell/MiniBar.svelte';
 	import SheetHost from '$lib/components/sheets/SheetHost.svelte';
+	import { page } from '$app/state';
+	import { fadeIn } from '$lib/ui/motion.js';
 	/**
 	 * @typedef {Object} Props
 	 * @property {import('svelte').Snippet} [children]
@@ -22,6 +24,8 @@
 
 	/** @type {Props} */
 	let { children } = $props();
+	// Ajouter ⇄ Ma musique : le nouveau contenu entre en fondu (les barres ne bougent pas).
+	let section = $derived(page.url.pathname.startsWith('/library') ? 'library' : 'add');
 
 	let pollInterval;
 	let unsubTheme;
@@ -48,11 +52,23 @@
 		// Theme: read from localStorage, apply to <html> and keep in sync
 		const saved = localStorage.getItem('theme') ?? 'light';
 		theme.set(saved);
-		unsubTheme = theme.subscribe((t) => {
-			localStorage.setItem('theme', t);
+		const applyTheme = (t) => {
 			// data-theme : lu par les tokens MyCss (SSF-07)
 			document.documentElement.dataset.theme = t === 'dark' ? 'dark' : 'light';
 			document.querySelector('meta[name="theme-color"]')?.setAttribute('content', t === 'dark' ? '#121113' : '#EEECE8');
+		};
+		unsubTheme = theme.subscribe((t) => {
+			localStorage.setItem('theme', t);
+			const html = document.documentElement;
+			const changed = html.dataset.theme && html.dataset.theme !== (t === 'dark' ? 'dark' : 'light');
+			// Clair ⇄ sombre : fondu enchaîné de toute la page (app.css, .vt-theme)
+			// au lieu d'une bascule sèche des couleurs.
+			if (!changed || !document.startViewTransition || matchMedia('(prefers-reduced-motion: reduce)').matches) {
+				applyTheme(t);
+				return;
+			}
+			html.classList.add('vt-theme');
+			document.startViewTransition(() => applyTheme(t)).finished.finally(() => html.classList.remove('vt-theme'));
 		});
 
 		// Load user identity
@@ -83,7 +99,7 @@
 
 <TopBar />
 <main class="shell-main">
-	{@render children?.()}
+	{#key section}<div in:fadeIn>{@render children?.()}</div>{/key}
 </main>
 <MiniBar />
 <TabBar />

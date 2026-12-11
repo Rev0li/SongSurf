@@ -5,6 +5,7 @@
 	import { user, theme } from '$lib/stores.js';
 	import { openSheet } from '$lib/ui/sheets.js';
 	import Icon from '../ui/Icon.svelte';
+	import { tabInk } from '$lib/ui/motion.js';
 
 	let initial = $derived(($user?.pseudo ?? $user?.sub ?? '?').trim().charAt(0).toUpperCase() || '?');
 	let onLibrary = $derived(page.url.pathname.startsWith('/library'));
@@ -16,7 +17,8 @@
 		<a class="home" href="/logout" title="Retour au portail">
 			<Icon name="back" size={16} /><span class="home-label">Mon espace</span>
 		</a>
-		<nav class="top-tabs" aria-label="Navigation">
+		<nav class="top-tabs" aria-label="Navigation" use:tabInk={{ selector: '[aria-current="page"]', key: onLibrary }}>
+			<span class="ink" aria-hidden="true"></span>
 			<a class="rv-nav-link" href="/" aria-current={onLibrary ? undefined : 'page'}><Icon name="plus" size={18} />Ajouter</a>
 			<a class="rv-nav-link" href="/library" aria-current={onLibrary ? 'page' : undefined}><Icon name="music" size={18} />Ma musique</a>
 		</nav>
@@ -65,6 +67,14 @@
 		.top-tabs { gap: var(--s3); }
 		/* .rv-nav-link de MyCss ; la page courante garde le soulignement turquoise */
 		.top-tabs a { gap: 6px; color: var(--rv-muted); }
-		.top-tabs a[aria-current='page'] { color: var(--rv-turq-ink); border-bottom-color: currentColor; }
+		.top-tabs a[aria-current='page'] { color: var(--rv-turq-ink); }
+		/* Soulignement de la page courante : un seul trait (.ink) qui glisse d'un onglet à l'autre (lib/ui/motion.js) */
+		.top-tabs { position: relative; }
+		.top-tabs a[aria-current='page'], .top-tabs a[aria-current='page']:hover { border-bottom-color: transparent; }
+		.ink { position: absolute; left: 0; top: 0; pointer-events: none; border-bottom: var(--rv-line-w) solid var(--rv-turq-ink); }
+		.ink:global([data-ready]) { transition: transform .45s cubic-bezier(.3, .7, .2, 1), width .45s cubic-bezier(.3, .7, .2, 1); }
+	}
+	@media (min-width: 900px) and (prefers-reduced-motion: reduce) {
+		.ink:global([data-ready]) { transition: none; }
 	}
 </style>

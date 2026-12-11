@@ -91,11 +91,12 @@
   background: none; border: 0; padding: 0; cursor: pointer; color: inherit; font: inherit; position: relative;
 }
 .tile.center { align-items: center; text-align: center; }
-.tile-name { font-weight: 600; font-size: 14px; line-height: 1.25; overflow-wrap: anywhere; }
+.tile-name { font-weight: 600; font-size: 14px; line-height: 1.25; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
 .tile-meta { font-size: 12.5px; color: var(--rv-muted); line-height: 1.3; }
 .tile-badge {
-  position: absolute; top: 6px; right: 6px; width: 24px; height: 24px; border-radius: 50%;
-  display: grid; place-items: center; background: var(--rv-warning); color: var(--rv-on-accent);
+  /* Petit point discret : l'appel à agir, c'est le bandeau « À remplir ». */
+  position: absolute; top: 8px; right: 8px; width: 12px; height: 12px; border-radius: 50%;
+  background: var(--rv-warning); box-shadow: 0 0 0 2px var(--rv-bg);
 }
 
 /* ── Panneaux du bas ─────────────────────────────────────────────────────── */
@@ -162,3 +163,41 @@
   font-weight: 500;
 }
 .tag-expert { border-radius: var(--rv-radius-xs); }
+
+/* ── Transitions de page de « Ma musique » (lib/ui/pageTransition.js) ──────
+   La pochette / photo partagée (ssf-hero) vole d'une page à l'autre ; le reste
+   de la page se fond, les barres fixes ne bougent pas.
+   --vt-slow : ralenti de réglage (?slowmo=5). */
+:root { --vt-slow: 1; }
+::view-transition-group(*) {
+  animation-duration: calc(380ms * var(--vt-slow));
+  animation-timing-function: cubic-bezier(.2, .8, .25, 1);
+}
+::view-transition-group(ssf-hero) { z-index: 2; animation-duration: calc(460ms * var(--vt-slow)); }
+/* Pochette carrée → carrée : les deux photos remplissent le cadre volant, sans
+   la mise à l'échelle par défaut qui laisse l'ancienne image déborder. */
+::view-transition-old(ssf-hero), ::view-transition-new(ssf-hero) {
+  height: 100%; width: 100%; object-fit: cover; overflow: clip;
+  animation-duration: calc(220ms * var(--vt-slow));
+}
+/* Le reste de la page : simple fondu, sans glissement (le site entier qui
+   glisse faisait « tout bouge »). */
+::view-transition-old(root) { animation: calc(140ms * var(--vt-slow)) ease-out both vt-fade-out; }
+::view-transition-new(root) { animation: calc(240ms * var(--vt-slow)) ease-out calc(40ms * var(--vt-slow)) both vt-fade-in; }
+@keyframes vt-fade-out { to   { opacity: 0; } }
+@keyframes vt-fade-in  { from { opacity: 0; } }
+/* Barres fixes (en-tête, onglets, mini-barre) : hors du fondu, elles ne bougent pas. */
+.topbar  { view-transition-name: ssf-topbar; }
+.tabbar  { view-transition-name: ssf-tabbar; }
+.minibar { view-transition-name: ssf-minibar; }
+::view-transition-group(ssf-topbar), ::view-transition-group(ssf-tabbar), ::view-transition-group(ssf-minibar),
+::view-transition-new(ssf-topbar), ::view-transition-new(ssf-tabbar), ::view-transition-new(ssf-minibar) { animation: none; }
+::view-transition-old(ssf-topbar), ::view-transition-old(ssf-tabbar), ::view-transition-old(ssf-minibar) { display: none; }
+
+/* ── Changement de thème (routes/+layout.svelte) ──────────────────────────
+   Une seule image pour toute la page (les barres ne sont pas mises à part) :
+   le nouveau thème apparaît en fondu par-dessus l'ancien, qui reste en place,
+   pour éviter le passage par un écran à moitié transparent. */
+html.vt-theme .topbar, html.vt-theme .tabbar, html.vt-theme .minibar { view-transition-name: none; }
+html.vt-theme::view-transition-old(root) { animation: none; }
+html.vt-theme::view-transition-new(root) { animation: 600ms cubic-bezier(.4, 0, .2, 1) both vt-fade-in; }

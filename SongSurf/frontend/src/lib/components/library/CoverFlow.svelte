@@ -1,6 +1,10 @@
 <script module>
 	// Album de face par artiste : au retour d'une page album, on reprend au même endroit.
 	const lastIndex = new Map();
+	/** Page album : au retour, le Cover Flow de l'artiste s'ouvre de face sur cet album. */
+	export function rememberAlbum(artistPath, index) {
+		if (index >= 0) lastIndex.set(artistPath, index);
+	}
 </script>
 
 <script>
@@ -16,7 +20,6 @@
 	import { albumUrl, coverUrl, plural } from '$lib/library/data.js';
 	import Cover from '../ui/Cover.svelte';
 	import Icon from '../ui/Icon.svelte';
-	import { zoomFrom } from '$lib/ui/albumZoom.js';
 
 	let { artistPath, albums, todoSet } = $props();
 
@@ -35,7 +38,10 @@
 	const TILT = 55;   // inclinaison des piles (degrés) : vue de trois quarts
 	const DEPTH = 230; // recul des piles (px) : le bord avant reste plus petit que la pochette de face
 
-	let pos = $state(untrack(() => lastIndex.get(artistPath) ?? 0)); // composant recréé à chaque artiste ({#key})
+	// Composant recréé à chaque artiste ({#key}). Peu d'albums (5 ou moins) : on ouvre sur
+	// celui du milieu pour que les deux piles s'équilibrent au lieu d'un côté gauche vide.
+	const startAt = () => lastIndex.get(artistPath) ?? (albums.length <= 5 ? Math.max(0, Math.floor((albums.length - 1) / 2)) : 0);
+	let pos = $state(untrack(startAt));
 	let items = $state([]);
 	let last = $derived(albums.length - 1);
 	let current = $derived(Math.min(last, Math.max(0, Math.round(pos))));
@@ -202,7 +208,7 @@
 	function onClick(e, i) {
 		if (performance.now() - dragEnd < 300) { e.preventDefault(); return; }
 		if (i !== current || mode !== 'idle') { e.preventDefault(); settle(i); return; } // une autre pochette : elle vient au centre
-		zoomFrom(items[i]?.querySelector('.cover'), albums[i].path, e); // pochette de face : elle s'envole vers la page album
+		// pochette de face : le lien ouvre l'album, la pochette s'y envole (lib/ui/pageTransition.js)
 	}
 	function onKey(e) {
 		const step = e.key === 'ArrowRight' || e.key === 'ArrowDown' ? 1 : e.key === 'ArrowLeft' || e.key === 'ArrowUp' ? -1 : 0;
@@ -222,10 +228,14 @@
 		onpointerdown={onDown} onpointermove={onMove} onpointerup={onUp} onpointercancel={onUp}
 		ondragstart={(e) => e.preventDefault()}>
 		{#each albums as album, i (album.path)}
-			<a class="item" href={albumUrl(album.path)} style={place(i, pos)} data-morph={album.path} data-side={i < current ? -1 : 1} bind:this={items[i]} draggable="false"
+			<a class="item" href={albumUrl(album.path)} style={place(i, pos)} data-morph={album.path} data-vt="album:{album.path}" data-side={i < current ? -1 : 1} bind:this={items[i]} draggable="false"
 				tabindex={i === current ? 0 : -1} aria-label="{album.name}, {plural(album.songs?.length ?? 0, 'titre')}"
 				onclick={(e) => onClick(e, i)} onkeydown={onKey}>
 				<Cover src={coverUrl(album.path)} label={album.name} radius={4} />
+				<!-- Reflet : vraie copie retournée (pas -webkit-box-reflect). Pendant une
+				     transition de page, seule la pochette s'envole ; le reflet reste dans la
+				     page et se fond avec elle au lieu de réapparaître d'un coup. -->
+				<div class="reflect" aria-hidden="true"><Cover src={coverUrl(album.path)} label={album.name} radius={4} /></div>
 			</a>
 		{/each}
 	</div>
@@ -233,7 +243,7 @@
 	{#if shown}
 		<div class="caption" aria-live="polite">
 			<span class="name">
-				{#if todoSet.has(shown.path)}<span class="badge" title="Infos à compléter"><Icon name="warn" size={12} /></span>{/if}
+				{#if todoSet.has(shown.path)}<span class="todo-badge" title="Infos à compléter"><Icon name="bang" size={13} /></span>{/if}
 				{shown.name}
 			</span>
 			<span class="meta">{plural(shown.songs?.length ?? 0, 'titre')} · {current + 1} / {albums.length}</span>
@@ -258,7 +268,6 @@
 	.item {
 		position: absolute; left: 50%; top: calc(var(--w) * 0.12); width: var(--w);
 		margin-left: calc(var(--w) / -2); border-radius: 4px; text-decoration: none; will-change: transform;
-		-webkit-box-reflect: below 2px linear-gradient(transparent, transparent 62%, color-mix(in oklab, var(--rv-band-ink) 32%, transparent));
 		-webkit-tap-highlight-color: transparent; -webkit-user-drag: none;
 		/* Bords nets quand la pochette est inclinée (anticrénelage des plans 3D). */
 		backface-visibility: hidden; -webkit-backface-visibility: hidden; outline: 1px solid transparent;
@@ -271,11 +280,19 @@
 		mask-image: radial-gradient(white, black);
 		isolation: isolate;
 	}
+	/* Retourné sous la pochette, fondu sur 26 % de sa hauteur : il s'éteint avant
+	   le bas du cadre (0,30 × la largeur sous la pochette de face), jamais coupé net. */
+	.reflect {
+		position: absolute; left: 0; right: 0; top: calc(100% + 2px); transform: scaleY(-1);
+		pointer-events: none;
+		-webkit-mask-image: linear-gradient(to bottom, transparent 74%, rgb(0 0 0 / .32));
+		mask-image: linear-gradient(to bottom, transparent 74%, rgb(0 0 0 / .32));
+	}
 	.item :global(img) { -webkit-user-drag: none; pointer-events: none; }
 	.item:focus-visible { outline: var(--rv-focus-ring); outline-offset: var(--rv-focus-offset); }
 	.caption { display: flex; flex-direction: column; align-items: center; text-align: center; gap: 2px; padding: 0 var(--s4); min-height: 40px; }
 	.name { font-weight: 700; font-size: 15px; display: inline-flex; align-items: center; gap: 6px; overflow-wrap: anywhere; }
 	.meta { font-size: 12.5px; color: var(--rv-band-muted); }
-	.badge { width: 20px; height: 20px; border-radius: 50%; display: inline-grid; place-items: center; background: var(--rv-warning); color: var(--rv-on-accent); flex: none; }
+	.todo-badge { width: 20px; height: 20px; border-radius: 50%; display: inline-grid; place-items: center; background: var(--rv-warning); color: var(--rv-on-accent); flex: none; }
 	@media (min-width: 900px) { .cf { --w: 240px; } }
 </style>

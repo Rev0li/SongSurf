@@ -12,6 +12,8 @@
 		chev: '<path d="M6 9l6 6 6-6"/>',
 		check: '<path d="M5 13l4 4L19 7"/>',
 		warn: '<path d="M12 3.5l9.5 16.5h-19z"/><path d="M12 10v4M12 17v.5"/>',
+		// « ! » seul, trait épais : lisible dans une pastille ronde de 20 px (le triangle de warn y devient une tache)
+		bang: '<path d="M12 5v9" stroke-width="3.2"/><path d="M12 19.2v.1" stroke-width="3.6"/>',
 		down: '<path d="M12 4v12M6 10l6 6 6-6M5 20h14"/>',
 		clip: '<rect x="8" y="3" width="8" height="4" rx="1"/><path d="M16 5h2a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2h2"/>',
 		close: '<path d="M6 6l12 12M18 6L6 18"/>',
