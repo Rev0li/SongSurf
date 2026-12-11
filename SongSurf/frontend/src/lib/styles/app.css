@@ -193,3 +193,11 @@
 ::view-transition-group(ssf-topbar), ::view-transition-group(ssf-tabbar), ::view-transition-group(ssf-minibar),
 ::view-transition-new(ssf-topbar), ::view-transition-new(ssf-tabbar), ::view-transition-new(ssf-minibar) { animation: none; }
 ::view-transition-old(ssf-topbar), ::view-transition-old(ssf-tabbar), ::view-transition-old(ssf-minibar) { display: none; }
+
+/* ── Changement de thème (routes/+layout.svelte) ──────────────────────────
+   Une seule image pour toute la page (les barres ne sont pas mises à part) :
+   le nouveau thème apparaît en fondu par-dessus l'ancien, qui reste en place,
+   pour éviter le passage par un écran à moitié transparent. */
+html.vt-theme .topbar, html.vt-theme .tabbar, html.vt-theme .minibar { view-transition-name: none; }
+html.vt-theme::view-transition-old(root) { animation: none; }
+html.vt-theme::view-transition-new(root) { animation: 600ms cubic-bezier(.4, 0, .2, 1) both vt-fade-in; }
