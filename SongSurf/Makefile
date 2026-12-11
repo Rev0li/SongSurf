@@ -146,6 +146,10 @@ deploy-nas:                       ## rsync + rebuild + restart songsurf sur le N
 	  --exclude='__pycache__/' \
 	  --exclude='data/' \
 	  --exclude='logs/' \
+	  --exclude='/music/' \
+	  --exclude='node_modules/' \
+	  --exclude='.svelte-kit/' \
+	  --exclude='frontend/build/' \
 	  --exclude='.git/' \
 	  --exclude='.env' \
 	  --exclude='.secrets' \
@@ -160,6 +164,10 @@ deploy-nas-dry:                   ## dry-run rsync (aperçu sans envoyer)
 	  --exclude='__pycache__/' \
 	  --exclude='data/' \
 	  --exclude='logs/' \
+	  --exclude='/music/' \
+	  --exclude='node_modules/' \
+	  --exclude='.svelte-kit/' \
+	  --exclude='frontend/build/' \
 	  --exclude='.git/' \
 	  --exclude='.env' \
 	  --exclude='.secrets' \
