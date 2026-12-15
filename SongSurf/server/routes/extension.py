@@ -13,6 +13,11 @@ from core.storage import _cookies_missing_response, _user_cookies_file, _user_ps
 
 extension_bp = Blueprint('extension', __name__)
 
+# Extractions yt-dlp simultanées (chacune lance un solveur deno de 100 à 250 Mo).
+# Sans plafond, une rafale de l'extension sature la RAM du NAS.
+MAX_CONCURRENT_EXTRACTIONS = 2
+_extract_slots = threading.BoundedSemaphore(MAX_CONCURRENT_EXTRACTIONS)
+
 
 # ── Extension Chrome — cookies sync (par utilisateur) ──────────────────────────
 
@@ -133,7 +138,13 @@ def preview_metadata():
 
 
 def _queue_direct_async(url: str, url_mode: str, user: dict, override: dict | None = None):
-    """Daemon thread — extrait les métadonnées (sauf si override fourni) puis enqueue."""
+    """Daemon thread — attend un créneau d'extraction, puis extrait et enqueue."""
+    with _extract_slots:
+        _queue_direct_extract(url, url_mode, user, override)
+
+
+def _queue_direct_extract(url: str, url_mode: str, user: dict, override: dict | None = None):
+    """Extrait les métadonnées (sauf si override fourni) puis enqueue."""
     cookiefile = str(_user_cookies_file(user))
     try:
         if url_mode == 'song':
