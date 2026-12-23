@@ -252,7 +252,7 @@ class YouTubeDownloader:
             release_date = info.get('release_date') or info.get('upload_date', '')
             year = release_year[:4] if release_year else (release_date[:4] if len(release_date) >= 4 else '')
 
-            artists = self._artist_list(info.get('artists'), artist)
+            artists = self._artist_list(info.get('artists') or info.get('creators'), uploader)
             artist  = artists[0] if artists else 'Unknown Artist'
             title   = self._strip_artist_prefix(title, artists + [artist, uploader])
 
@@ -260,7 +260,8 @@ class YouTubeDownloader:
                 'title':         title,
                 'artist':        artist,
                 'artists':       artists,
-                'album_artist':  self._primary_artist(info.get('album_artist')) if info.get('album_artist') else '',
+                'album_artist':  next(iter(self._artist_list(info.get('album_artists'))), ''),
+                'uploader':      uploader,
                 'album':         album,
                 'year':          year,
                 'track_number':  info.get('track_number') or '',
@@ -321,11 +322,12 @@ class YouTubeDownloader:
             if playlist_title.startswith('Album - '):
                 playlist_title = playlist_title[8:]
 
-            playlist_artist = (
-                info.get('album_artist') or info.get('artist') or
-                info.get('creator') or info.get('uploader') or info.get('channel')
-            )
-            playlist_artist = self._primary_artist(playlist_artist)
+            playlist_artist = next(iter(self._artist_list(
+                info.get('album_artists') or info.get('artists') or info.get('creators'),
+                info.get('uploader') or info.get('channel'))), 'Unknown Artist')
+            # Les pistes d'un album ne donnent que la chaîne (« Earth Wind & Fire ») :
+            # celle du 1er titre est remplacée par le vrai nom (« Earth, Wind & Fire »).
+            channel_names = {}
 
             playlist_thumbnail = info.get('thumbnail') or ''
             playlist_thumb_candidates = []
@@ -351,9 +353,10 @@ class YouTubeDownloader:
                 if first_entry and first_entry.get('id'):
                     try:
                         first_song_url  = f"{track_base_url}/watch?v={first_entry['id']}"
-                        first_song_info = self.extract_metadata(first_song_url)
+                        first_song_info = self.extract_metadata(first_song_url, cookiefile=cookiefile)
                         if first_song_info['success']:
-                            playlist_artist = self._primary_artist(first_song_info['metadata'].get('artist', 'Unknown Artist'))
+                            playlist_artist = first_song_info['metadata'].get('artist') or 'Unknown Artist'
+                            channel_names[self._one_name(first_song_info['metadata'].get('uploader'))] = playlist_artist
                             playlist_year   = first_song_info['metadata'].get('year', '')
                             logger.info(f"   ✅ Artiste via première chanson: {playlist_artist}")
                     except Exception as e:
@@ -364,9 +367,7 @@ class YouTubeDownloader:
                 if ' - ' in playlist_title:
                     parts = playlist_title.split(' - ')
                     if len(parts) >= 2 and parts[0].strip().lower() != 'album':
-                        playlist_artist = parts[-1].strip()
-
-            playlist_artist = self._primary_artist(playlist_artist)
+                        playlist_artist = self._primary_artist(parts[-1])
 
             songs          = []
             total_duration = 0
@@ -376,10 +377,10 @@ class YouTubeDownloader:
                     continue
                 entry_title = entry.get('title', 'Unknown')
                 raw_artist = (
-                    entry.get('artist') or entry.get('creator') or
                     entry.get('channel') or entry.get('uploader') or playlist_artist
                 )
-                song_artists = self._artist_list(entry.get('artists'), raw_artist)
+                song_artists = [channel_names.get(a, a) for a in self._artist_list(
+                    entry.get('artists') or entry.get('creators'), raw_artist)]
                 song_artist  = song_artists[0] if song_artists else 'Unknown Artist'
 
                 # Fallback utile sur certains albums YT Music: "Artist - Title"
@@ -477,33 +478,36 @@ class YouTubeDownloader:
 
         return 'song'
 
+    def _one_name(self, name):
+        """Nom d'une chaîne YouTube = un seul artiste : juste sans le suffixe « - Topic »."""
+        name = str(name or '').strip()
+        return name[:-8].strip() if name.endswith(' - Topic') else name
+
     def _split_artists(self, artist):
-        """Découpe une chaîne 'A & B, C' en liste de noms d'artistes propres."""
-        if not artist:
-            return []
-        artist = str(artist).strip()
-        if artist.endswith(' - Topic'):
-            artist = artist[:-8].strip()
-        parts = re.split(r'\s*(?:,|;|\||&|\band\b|\bet\b|/)\s*', artist, flags=re.IGNORECASE)
+        """Découpe un texte libre « A & B, C ». Dernier recours : rien n'y distingue un
+        groupe d'une collaboration. « and » et « / » collé (AC/DC) ne coupent pas."""
+        parts = re.split(r'\s*[,;|&]\s*|\s+(?:/|et)\s+', self._one_name(artist), flags=re.IGNORECASE)
         return [p.strip() for p in parts if p.strip()]
 
-    def _artist_list(self, info_artists, fallback):
-        """Liste d'artistes : priorité au champ 'artists' yt-dlp (fiable sur
-        YT Music), sinon découpage de la chaîne fallback. Dédupliquée, ordonnée."""
-        artists = []
-        source = info_artists if isinstance(info_artists, list) and info_artists else [fallback]
-        for a in source:
-            for p in self._split_artists(a):
-                if p not in artists:
-                    artists.append(p)
-        return artists
+    def _artist_list(self, info_artists, channel='', text=''):
+        """Artistes du plus fiable au moins fiable, sans doublon :
+        1. liste yt-dlp : YT Music y sépare déjà les artistes, chaque entrée est un nom
+           entier (« AC/DC », « Tyler, The Creator ») ; seul un « A feat. B » est séparé ;
+        2. nom de la chaîne : un seul artiste ;
+        3. texte libre, découpé."""
+        if isinstance(info_artists, list) and any(info_artists):
+            names = [n for a in info_artists if a
+                     for n in re.split(r'\s+(?:featuring|feat\.?|ft\.)\s+', self._one_name(a), flags=re.IGNORECASE)]
+        elif self._one_name(channel):
+            names = [self._one_name(channel)]
+        else:
+            names = self._split_artists(text)
+        return list(dict.fromkeys(n for n in names if n))
 
     def _primary_artist(self, artist):
-        """Normalise l'artiste et garde le premier nom principal."""
+        """Premier artiste d'un texte libre."""
         parts = self._split_artists(artist)
-        if parts:
-            return parts[0]
-        return (str(artist).strip() if artist else '') or 'Unknown Artist'
+        return parts[0] if parts else 'Unknown Artist'
 
     def _strip_artist_prefix(self, title, artists):
         """Retire un préfixe « Artiste - » redondant en tête de titre.

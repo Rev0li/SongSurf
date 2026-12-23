@@ -64,10 +64,42 @@ class TestArtistList:
         assert downloader._artist_list(['A', 'B'], 'Fallback') == ['A', 'B']
 
     def test_fallback_string_split(self, downloader):
-        assert downloader._artist_list(None, 'A & B') == ['A', 'B']
+        assert downloader._artist_list(None, text='A & B') == ['A', 'B']
+
+    # Valeurs réelles de YT Music : un groupe = une entrée, une collaboration = plusieurs.
+    @pytest.mark.parametrize('name', [
+        'AC/DC', 'Earth, Wind & Fire', 'Tyler, The Creator', 'Simon & Garfunkel', 'Florence + The Machine'])
+    def test_band_names_stay_whole(self, downloader, name):
+        assert downloader._artist_list([name], 'autre chaîne') == [name]
+        assert downloader._artist_list(None, f'{name} - Topic') == [name]
+
+    def test_collaboration_list_kept(self, downloader):
+        names = ['JAŸ-Z', 'Kanye West', 'Otis Redding']
+        assert downloader._artist_list(names, 'JAŸ-Z') == names
+
+    def test_feat_inside_an_entry_is_split(self, downloader):
+        assert downloader._artist_list(['Black Mozarts feat. Outburst']) == ['Black Mozarts', 'Outburst']
 
     def test_deduplication(self, downloader):
-        assert downloader._artist_list(['A', 'A & B'], '') == ['A', 'B']
+        assert downloader._artist_list(['A', 'B', 'A']) == ['A', 'B']
+
+
+class TestAlbumArtists:
+    def test_album_uses_real_name_and_owner_cookies(self, downloader):
+        # Un album ne donne que les chaînes ; le vrai nom vient de la fiche du 1er titre.
+        info = {'title': 'Album - Greatest Hits', 'entries': [
+            {'id': 'a', 'title': 'September', 'channel': 'Earth Wind & Fire'},
+            {'id': 'b', 'title': 'Duo', 'channel': 'Someone - Topic'}]}
+        first = {'success': True, 'metadata': {
+            'artist': 'Earth, Wind & Fire', 'uploader': 'Earth Wind & Fire', 'year': '1978'}}
+        with patch('downloader.yt_dlp.YoutubeDL') as ydl, \
+             patch.object(downloader, 'extract_metadata', return_value=first) as extract:
+            ydl.return_value.__enter__.return_value.extract_info.return_value = info
+            r = downloader.extract_playlist_metadata('https://music.youtube.com/playlist?list=OLAK5uy_x',
+                                                     cookiefile='/c.txt')
+        assert extract.call_args.kwargs['cookiefile'] == '/c.txt'
+        assert r['artist'] == 'Earth, Wind & Fire'
+        assert [s['artist'] for s in r['songs']] == ['Earth, Wind & Fire', 'Someone']
 
 
 # ── _strip_artist_prefix (bug : « artiste - » collé au titre) ──────────────────
@@ -128,8 +160,9 @@ class TestPrimaryArtist:
     def test_pipe_separator_keeps_first(self, downloader):
         assert downloader._primary_artist('Artist A | Artist B') == 'Artist A'
 
-    def test_and_keyword_keeps_first(self, downloader):
-        assert downloader._primary_artist('Simon and Garfunkel') == 'Simon'
+    def test_and_keyword_and_tight_slash_do_not_split(self, downloader):
+        assert downloader._primary_artist('Simon and Garfunkel') == 'Simon and Garfunkel'
+        assert downloader._primary_artist('AC/DC') == 'AC/DC'
 
     def test_none_input(self, downloader):
         assert downloader._primary_artist(None) == 'Unknown Artist'
