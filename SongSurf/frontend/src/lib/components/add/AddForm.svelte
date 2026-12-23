@@ -1,10 +1,10 @@
 <script>
 	// « Ajouter » (SSF-13) : coller un lien YouTube Music → analyse automatique →
 	// fiche (pochette, titre, artiste, album) avec « Corriger » replié → Ajouter.
-	import { api } from '$lib/api.js';
-	import { addToast } from '$lib/stores.js';
-	import { asText, inferPlaylistArtist } from '$lib/utils.js';
-	import { dailyLeft } from '$lib/downloads.js';
+	import { api } from '#lib/api.js';
+	import { addToast } from '#lib/stores.js';
+	import { asText, inferPlaylistArtist } from '#lib/utils.js';
+	import { dailyLeft } from '#lib/downloads.js';
 	import Icon from '../ui/Icon.svelte';
 	import Cover from '../ui/Cover.svelte';
 

@@ -4,11 +4,11 @@
 	import { onMount } from 'svelte';
 	import { goto, afterNavigate } from '$app/navigation';
 	import { page } from '$app/state';
-	import { refreshLibrary } from '$lib/library/data.js';
-	import { libraryTransitions } from '$lib/ui/pageTransition.js';
-	import LibraryHome from '$lib/components/library/LibraryHome.svelte';
-	import ArtistView from '$lib/components/library/ArtistView.svelte';
-	import AlbumView from '$lib/components/library/AlbumView.svelte';
+	import { refreshLibrary } from '#lib/library/data.js';
+	import { libraryTransitions } from '#lib/ui/pageTransition.js';
+	import LibraryHome from '#lib/components/library/LibraryHome.svelte';
+	import ArtistView from '#lib/components/library/ArtistView.svelte';
+	import AlbumView from '#lib/components/library/AlbumView.svelte';
 
 	let artistPath = $derived(page.url.searchParams.get('artist'));
 	let albumPath = $derived(page.url.searchParams.get('album'));

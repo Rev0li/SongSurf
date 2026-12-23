@@ -1,9 +1,9 @@
 <script>
 	// Renumérotation manuelle d'un album (mode expert) : glisser-déposer ou ▲▼,
 	// puis écriture de TRCK 1/N…N/N sur tout l'album.
-	import { api } from '$lib/api.js';
-	import { addToast } from '$lib/stores.js';
-	import { songDisplayName } from '$lib/metadata/id3.js';
+	import { api } from '#lib/api.js';
+	import { addToast } from '#lib/stores.js';
+	import { songDisplayName } from '#lib/metadata/id3.js';
 
 	let {
 		albumPath,

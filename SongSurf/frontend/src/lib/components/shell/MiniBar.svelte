@@ -3,8 +3,8 @@
 	// lecteur réduit d'une appli de musique). Un appui ouvre « Ajouter ».
 	// Elle suit l'ajout en cours : un album = une barre « 3 / 12 titres ».
 	import { page } from '$app/state';
-	import { myDownloads } from '$lib/downloads.js';
-	import { asText, primaryArtist } from '$lib/utils.js';
+	import { myDownloads } from '#lib/downloads.js';
+	import { asText, primaryArtist } from '#lib/utils.js';
 	import Cover from '../ui/Cover.svelte';
 
 	let d = $derived($myDownloads);

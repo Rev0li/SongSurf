@@ -4,7 +4,7 @@
 > Historique : SSF-05 avait découpé l'ancienne page `/metadata` (2 194 lignes) et migré vers Svelte 5 ;
 > SSF-13 remplace cette page et la page Téléchargement par deux onglets « Ajouter » et « Ma musique ».
 
-Stack : Svelte 5.57 (runes), SvelteKit 2.70, Vite 5.4, adapter-static, Node 22 (image Docker). `npm run check` = `svelte-check` (0 erreur, 0 avertissement attendus).
+Stack : Svelte 5.63 (runes), SvelteKit 3.7, Vite 8.4, adapter-static, Node 22 (image Docker). `npm run check` = `svelte-check` (0 erreur attendue ; restent 12 avertissements de syntaxe Svelte dépréciée).
 
 ## Principes (décisions SSF-13)
 

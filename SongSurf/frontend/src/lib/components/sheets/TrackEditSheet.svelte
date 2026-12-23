@@ -4,12 +4,12 @@
 	// Admin : codes ID3 visibles, « Mode expert » (tous les champs, TXXX, fichier).
 	import { onMount, untrack } from 'svelte';
 	import { get } from 'svelte/store';
-	import { api } from '$lib/api.js';
-	import { user, addToast } from '$lib/stores.js';
-	import { openSheet, closeSheet } from '$lib/ui/sheets.js';
-	import { tree, findAlbum, parentPath, coverUrl, refreshTodo, songTitle } from '$lib/library/data.js';
-	import { ID3_LABELS, MULTI_HINT } from '$lib/metadata/id3.js';
-	import '$lib/styles/metadata.css'; // outils experts existants (préfixe .meta-layout)
+	import { api } from '#lib/api.js';
+	import { user, addToast } from '#lib/stores.js';
+	import { openSheet, closeSheet } from '#lib/ui/sheets.js';
+	import { tree, findAlbum, parentPath, coverUrl, refreshTodo, songTitle } from '#lib/library/data.js';
+	import { ID3_LABELS, MULTI_HINT } from '#lib/metadata/id3.js';
+	import '#lib/styles/metadata.css'; // outils experts existants (préfixe .meta-layout)
 	import Sheet from '../ui/Sheet.svelte';
 	import Cover from '../ui/Cover.svelte';
 	import GenrePicker from '../ui/GenrePicker.svelte';

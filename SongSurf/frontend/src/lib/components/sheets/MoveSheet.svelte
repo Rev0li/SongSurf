@@ -3,10 +3,10 @@
 	// « Déplacer vers… » (SSF-13) : un titre → artiste puis album ; un album → artiste.
 	// Une fenêtre dit d'où vers où, et ce qui change dans les infos.
 	import { get } from 'svelte/store';
-	import { api } from '$lib/api.js';
-	import { addToast, confirmAction } from '$lib/stores.js';
-	import { closeSheet, closeSheetAndGo } from '$lib/ui/sheets.js';
-	import { tree, findAlbum, parentPath, refreshLibrary, albumUrl, coverUrl, pictureUrl, plural, songTitle } from '$lib/library/data.js';
+	import { api } from '#lib/api.js';
+	import { addToast, confirmAction } from '#lib/stores.js';
+	import { closeSheet, closeSheetAndGo } from '#lib/ui/sheets.js';
+	import { tree, findAlbum, parentPath, refreshLibrary, albumUrl, coverUrl, pictureUrl, plural, songTitle } from '#lib/library/data.js';
 	import Sheet from '../ui/Sheet.svelte';
 	import Cover from '../ui/Cover.svelte';
 	import Icon from '../ui/Icon.svelte';

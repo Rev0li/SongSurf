@@ -156,7 +156,7 @@ frontend/src/
     styles/                design-system.css (tokens), components.css, layouts.css, app.css, metadata.css
 ```
 
-Svelte 5 (runes: `$state`, `$derived`, `$props`, `onclick`), SvelteKit 2, Vite 5, built with Node 22. `npm run check` runs `svelte-check`. Map of every screen/action/API route: `docs/FRONTEND_MAP.md`.
+Svelte 5 (runes: `$state`, `$derived`, `$props`, `onclick`), SvelteKit 3, Vite 8, built with Node 22. `npm run check` runs `svelte-check`. Map of every screen/action/API route: `docs/FRONTEND_MAP.md`.
 
 Key flows:
 
@@ -177,6 +177,6 @@ Key flows:
 | Audio | FFmpeg (MP3, best VBR) |
 | Tags | Mutagen (ID3v2.4, multi-value frames) |
 | Images | Pillow (cover crop/resize → JPEG) |
-| Frontend | Svelte 5 + SvelteKit 2, adapter-static |
+| Frontend | Svelte 5 + SvelteKit 3, adapter-static |
 | Containers | Docker Compose overlays (one service) |
 | Auth | Portal gate (Caddy `forward_auth` + rev0auth), proof checked by SongSurf |

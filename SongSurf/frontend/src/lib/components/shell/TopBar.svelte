@@ -2,10 +2,10 @@
 	// Barre du haut : retour au portail, logo, thème, compte. Sur grand écran, elle porte
 	// aussi les onglets (sur mobile ils sont en bas, voir TabBar).
 	import { page } from '$app/state';
-	import { user, theme } from '$lib/stores.js';
-	import { openSheet } from '$lib/ui/sheets.js';
+	import { user, theme } from '#lib/stores.js';
+	import { openSheet } from '#lib/ui/sheets.js';
 	import Icon from '../ui/Icon.svelte';
-	import { tabInk } from '$lib/ui/motion.js';
+	import { tabInk } from '#lib/ui/motion.js';
 
 	let initial = $derived(($user?.pseudo ?? $user?.sub ?? '?').trim().charAt(0).toUpperCase() || '?');
 	let onLibrary = $derived(page.url.pathname.startsWith('/library'));

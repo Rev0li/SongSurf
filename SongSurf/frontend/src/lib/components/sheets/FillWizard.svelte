@@ -4,13 +4,13 @@
 	// titre par titre (numéros libres proposés). Passer garde l'album dans la liste.
 	import { onMount, untrack } from 'svelte';
 	import { get } from 'svelte/store';
-	import { api } from '$lib/api.js';
-	import { addToast } from '$lib/stores.js';
-	import { closeSheet } from '$lib/ui/sheets.js';
+	import { api } from '#lib/api.js';
+	import { addToast } from '#lib/stores.js';
+	import { closeSheet } from '#lib/ui/sheets.js';
 	import {
 		todo, tree, findAlbum, parentPath, refreshLibrary, coverUrl, trackNum, songTitle, plural,
-	} from '$lib/library/data.js';
-	import { GENRES } from '$lib/library/genres.js';
+	} from '#lib/library/data.js';
+	import { GENRES } from '#lib/library/genres.js';
 	import Sheet from '../ui/Sheet.svelte';
 	import Cover from '../ui/Cover.svelte';
 	import GenrePicker from '../ui/GenrePicker.svelte';

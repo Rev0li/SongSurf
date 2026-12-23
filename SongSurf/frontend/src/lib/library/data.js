@@ -1,7 +1,7 @@
 // Données de « Ma musique » (SSF-13) : arbre de la bibliothèque, albums à
 // compléter (« À remplir »), versions d'images, petits utilitaires d'affichage.
 import { writable, get } from 'svelte/store';
-import { api } from '$lib/api.js';
+import { api } from '#lib/api.js';
 
 // ── localStorage (préfixe ssf.*) ────────────────────────────────────────────
 const LS_TREE = 'ssf.lib.tree';

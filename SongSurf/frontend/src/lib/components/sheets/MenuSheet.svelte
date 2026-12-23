@@ -1,6 +1,6 @@
 <script>
 	// Menu « ⋯ » d'un titre, d'un album ou d'un artiste.
-	import { closeSheet } from '$lib/ui/sheets.js';
+	import { closeSheet } from '#lib/ui/sheets.js';
 	import Sheet from '../ui/Sheet.svelte';
 	import Icon from '../ui/Icon.svelte';
 	import Cover from '../ui/Cover.svelte';
