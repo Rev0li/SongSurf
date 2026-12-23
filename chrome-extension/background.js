@@ -317,6 +317,14 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
   }
 });
 
+// ── Page SongSurf (externally_connectable) ────────────────────────────────────
+// SongSurf demande si l'extension est installée et à jour. Seule question acceptée,
+// seule réponse : le numéro de version.
+
+chrome.runtime.onMessageExternal?.addListener((msg, sender, sendResponse) => {
+  if (msg?.type === 'VERSION') sendResponse({ version: chrome.runtime.getManifest().version });
+});
+
 // ── Alarms ────────────────────────────────────────────────────────────────────
 
 chrome.alarms.onAlarm.addListener((alarm) => {

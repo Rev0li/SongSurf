@@ -44,29 +44,33 @@ init-dirs:                        ## Create host data/logs directories
 
 # ── Frontend (local, no Docker) ───────────────────────────────────────────────
 
+.PHONY: extension
+extension:                        ## Empaquette l'extension Chrome pour le site (bouton « Installer »)
+	@python3 scripts/build_extension.py
+
 .PHONY: frontend-build frontend-dev
-frontend-build:                   ## Build SvelteKit locally → frontend/build/
+frontend-build: extension         ## Build SvelteKit locally → frontend/build/
 	cd frontend && npm ci && npm run build
 
-frontend-dev:                     ## SvelteKit hot-reload dev server (port 5173)
+frontend-dev: extension           ## SvelteKit hot-reload dev server (port 5173)
 	cd frontend && npm ci && npm run dev
 
 # ── Docker — explicit mode targets ───────────────────────────────────────────
 
 .PHONY: up-local up-nas
-up-local: init-dirs               ## Start in LOCAL mode (bridge network, DEV_MODE=true)
+up-local: init-dirs extension     ## Start in LOCAL mode (bridge network, DEV_MODE=true)
 	DEPLOY_TARGET=local $(COMPOSE) up -d --build
 
-up-nas: init-dirs                 ## Start in NAS mode (host network, portal gate required)
+up-nas: init-dirs extension       ## Start in NAS mode (host network, portal gate required)
 	DEPLOY_TARGET=nas $(COMPOSE) up -d --build
 
 # ── Docker — generic targets (use TARGET from .env or override) ───────────────
 
 .PHONY: build up down restart
-build: init-dirs                  ## Build Docker images only (no start)
+build: init-dirs extension        ## Build Docker images only (no start)
 	DEPLOY_TARGET=$(TARGET) $(COMPOSE) build
 
-up: init-dirs                     ## Start containers using DEPLOY_TARGET from .env
+up: init-dirs extension           ## Start containers using DEPLOY_TARGET from .env
 	DEPLOY_TARGET=$(TARGET) $(COMPOSE) up -d --build
 
 down:                             ## Stop and remove containers
@@ -140,7 +144,7 @@ NAS_DIR  ?= /volume1/docker/songsurf
 NAS_SSH := ssh -p $(NAS_PORT) -i $(NAS_KEY)
 
 .PHONY: deploy-nas
-deploy-nas:                       ## rsync + rebuild + restart songsurf sur le NAS
+deploy-nas: extension             ## rsync + rebuild + restart songsurf sur le NAS
 	rsync -avz --delete \
 	  -e "ssh -p $(NAS_PORT) -i $(NAS_KEY)" \
 	  --exclude='__pycache__/' \
@@ -158,7 +162,7 @@ deploy-nas:                       ## rsync + rebuild + restart songsurf sur le N
 	  "cd $(NAS_DIR) && mkdir -p data/cookies data/state && chmod 700 data/cookies data/state && set -a && . ./.env && . ./.secrets && set +a && PATH=/usr/local/bin:/var/packages/Docker/target/usr/bin:$$PATH DEPLOY_TARGET=nas sudo -n -E ./docker/compose-switch.sh up -d --no-deps --build --force-recreate --remove-orphans songsurf"
 
 .PHONY: deploy-nas-dry
-deploy-nas-dry:                   ## dry-run rsync (aperçu sans envoyer)
+deploy-nas-dry: extension         ## dry-run rsync (aperçu sans envoyer)
 	rsync -avzn --delete \
 	  -e "ssh -p $(NAS_PORT) -i $(NAS_KEY)" \
 	  --exclude='__pycache__/' \
