@@ -3,10 +3,10 @@
 	// sur tous les titres. Une fenêtre montre l'avant → après avant d'appliquer.
 	import { onMount, untrack } from 'svelte';
 	import { get } from 'svelte/store';
-	import { api } from '$lib/api.js';
-	import { addToast, confirmAction } from '$lib/stores.js';
-	import { closeSheet, closeSheetAndGo } from '$lib/ui/sheets.js';
-	import { tree, findAlbum, coverUrl, refreshLibrary, albumUrl, plural } from '$lib/library/data.js';
+	import { api } from '#lib/api.js';
+	import { addToast, confirmAction } from '#lib/stores.js';
+	import { closeSheet, closeSheetAndGo } from '#lib/ui/sheets.js';
+	import { tree, findAlbum, coverUrl, refreshLibrary, albumUrl, plural } from '#lib/library/data.js';
 	import Sheet from '../ui/Sheet.svelte';
 	import Cover from '../ui/Cover.svelte';
 	import GenrePicker from '../ui/GenrePicker.svelte';

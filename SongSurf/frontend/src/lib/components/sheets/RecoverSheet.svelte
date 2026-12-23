@@ -3,10 +3,10 @@
 	// construit sur le serveur, puis téléchargé ; la bibliothèque n'est vidée que
 	// si le fichier est allé jusqu'au bout (SSF-14).
 	import { onMount, onDestroy } from 'svelte';
-	import { api } from '$lib/api.js';
-	import { addToast } from '$lib/stores.js';
-	import { closeSheet } from '$lib/ui/sheets.js';
-	import { tree, allSongs, refreshLibrary, plural } from '$lib/library/data.js';
+	import { api } from '#lib/api.js';
+	import { addToast } from '#lib/stores.js';
+	import { closeSheet } from '#lib/ui/sheets.js';
+	import { tree, allSongs, refreshLibrary, plural } from '#lib/library/data.js';
 	import Sheet from '../ui/Sheet.svelte';
 	import Icon from '../ui/Icon.svelte';
 

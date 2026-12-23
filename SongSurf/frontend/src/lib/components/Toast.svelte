@@ -1,5 +1,5 @@
 <script>
-	import { toasts, removeToast } from '$lib/stores.js';
+	import { toasts, removeToast } from '#lib/stores.js';
 </script>
 
 <div class="toast-zone">

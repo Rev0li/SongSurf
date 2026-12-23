@@ -1,8 +1,8 @@
 <script>
 	// « Ajouter » (SSF-13) : coller un lien, vérifier la fiche, suivre les téléchargements.
-	import AddForm from '$lib/components/add/AddForm.svelte';
-	import DownloadList from '$lib/components/add/DownloadList.svelte';
-	import { dailyLeft, myDownloads, dlHistory } from '$lib/downloads.js';
+	import AddForm from '#lib/components/add/AddForm.svelte';
+	import DownloadList from '#lib/components/add/DownloadList.svelte';
+	import { dailyLeft, myDownloads, dlHistory } from '#lib/downloads.js';
 
 	let idle = $derived(!$myDownloads.active && $dlHistory.length === 0);
 </script>

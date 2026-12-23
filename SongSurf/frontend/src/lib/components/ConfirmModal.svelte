@@ -1,5 +1,5 @@
 <script>
-	import { confirmState } from '$lib/stores.js';
+	import { confirmState } from '#lib/stores.js';
 
 	function settle(result) {
 		const s = $confirmState;

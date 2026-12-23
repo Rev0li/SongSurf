@@ -17,7 +17,7 @@
 	// visible revient doucement au centre. Toucher la pochette de face ouvre l'album, une autre
 	// la ramène doucement au centre. Glisser verticalement fait défiler la page.
 	import { onMount, untrack } from 'svelte';
-	import { albumUrl, coverUrl, plural } from '$lib/library/data.js';
+	import { albumUrl, coverUrl, plural } from '#lib/library/data.js';
 	import Cover from '../ui/Cover.svelte';
 	import Icon from '../ui/Icon.svelte';
 

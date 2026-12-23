@@ -2,9 +2,9 @@
 // (numérotation, audit iTunes, genre de l'artiste, suppression) sont réservés à l'admin.
 import { get } from 'svelte/store';
 import { goto } from '$app/navigation';
-import { api } from '$lib/api.js';
-import { user, addToast, confirmAction } from '$lib/stores.js';
-import { openSheet } from '$lib/ui/sheets.js';
+import { api } from '#lib/api.js';
+import { user, addToast, confirmAction } from '#lib/stores.js';
+import { openSheet } from '#lib/ui/sheets.js';
 import {
 	tree, refreshLibrary, bumpImgVersion, findAlbum, findArtist, parentPath,
 	artistUrl, LIBRARY_URL, coverUrl, pictureUrl, plural, countSongs,

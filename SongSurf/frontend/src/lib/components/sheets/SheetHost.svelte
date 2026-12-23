@@ -4,7 +4,7 @@
 	import { untrack } from 'svelte';
 	import { get } from 'svelte/store';
 	import { page } from '$app/state';
-	import { sheet, closeSheet } from '$lib/ui/sheets.js';
+	import { sheet, closeSheet } from '#lib/ui/sheets.js';
 	import AccountSheet from './AccountSheet.svelte';
 	import MenuSheet from './MenuSheet.svelte';
 	import TrackEditSheet from './TrackEditSheet.svelte';

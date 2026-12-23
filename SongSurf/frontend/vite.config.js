@@ -1,3 +1,4 @@
+import adapter from '@sveltejs/adapter-static';
 import { sveltekit } from '@sveltejs/kit/vite';
 import { defineConfig } from 'vite';
 
@@ -5,7 +6,16 @@ import { defineConfig } from 'vite';
 const api = process.env.SONGSURF_API || 'http://localhost:8081';
 
 export default defineConfig({
-	plugins: [sveltekit()],
+	plugins: [
+		sveltekit({
+			adapter: adapter({
+				pages: 'build',
+				assets: 'build',
+				fallback: 'index.html',
+				precompress: false,
+			}),
+		}),
+	],
 	server: {
 		port: 5173,
 		proxy: {

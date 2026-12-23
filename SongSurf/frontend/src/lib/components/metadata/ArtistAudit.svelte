@@ -2,9 +2,9 @@
 	// Audit des métadonnées d'un artiste (mode expert) : compare chaque album
 	// avec iTunes + contrôles de cohérence, propose des corrections à cocher.
 	// Rien n'est écrit sans validation.
-	import { api } from '$lib/api.js';
-	import { addToast } from '$lib/stores.js';
-	import { ID3_LABELS } from '$lib/metadata/id3.js';
+	import { api } from '#lib/api.js';
+	import { addToast } from '#lib/stores.js';
+	import { ID3_LABELS } from '#lib/metadata/id3.js';
 
 	let { artistPath } = $props();
 

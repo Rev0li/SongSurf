@@ -1,22 +1,22 @@
 <script>
-	import '$lib/styles/design-system.css';
-	import '$lib/styles/components.css';
-	import '$lib/styles/layouts.css';
-	import '$lib/styles/app.css';
+	import '#lib/styles/design-system.css';
+	import '#lib/styles/components.css';
+	import '#lib/styles/layouts.css';
+	import '#lib/styles/app.css';
 
 	import { onMount, onDestroy } from 'svelte';
-	import { api } from '$lib/api.js';
-	import { user, downloadStatus, theme, addToast } from '$lib/stores.js';
-	import { ingestStatus } from '$lib/downloads.js';
-	import { refreshLibrary } from '$lib/library/data.js';
-	import Toast from '$lib/components/Toast.svelte';
-	import ConfirmModal from '$lib/components/ConfirmModal.svelte';
-	import TopBar from '$lib/components/shell/TopBar.svelte';
-	import TabBar from '$lib/components/shell/TabBar.svelte';
-	import MiniBar from '$lib/components/shell/MiniBar.svelte';
-	import SheetHost from '$lib/components/sheets/SheetHost.svelte';
+	import { api } from '#lib/api.js';
+	import { user, downloadStatus, theme, addToast } from '#lib/stores.js';
+	import { ingestStatus } from '#lib/downloads.js';
+	import { refreshLibrary } from '#lib/library/data.js';
+	import Toast from '#lib/components/Toast.svelte';
+	import ConfirmModal from '#lib/components/ConfirmModal.svelte';
+	import TopBar from '#lib/components/shell/TopBar.svelte';
+	import TabBar from '#lib/components/shell/TabBar.svelte';
+	import MiniBar from '#lib/components/shell/MiniBar.svelte';
+	import SheetHost from '#lib/components/sheets/SheetHost.svelte';
 	import { page } from '$app/state';
-	import { fadeIn } from '$lib/ui/motion.js';
+	import { fadeIn } from '#lib/ui/motion.js';
 	/**
 	 * @typedef {Object} Props
 	 * @property {import('svelte').Snippet} [children]

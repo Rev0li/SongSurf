@@ -3,7 +3,7 @@
 	// Sélecteur de genre en cascade (SSF-13) : 1. un style générique, 2. une
 	// précision facultative, ou « Autre… » en saisie libre. Valeur : « Style » ou
 	// « Style; Précision » (TCON multi-valeurs). Noms en anglais (Jellyfin).
-	import { GENRES } from '$lib/library/genres.js';
+	import { GENRES } from '#lib/library/genres.js';
 
 	let {
 		value = $bindable(''),

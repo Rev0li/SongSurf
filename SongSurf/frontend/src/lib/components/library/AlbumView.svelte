@@ -1,13 +1,13 @@
 <script>
 	// Page d'un album : pochette, infos, « À remplir » s'il manque des infos,
 	// « Modifier l'album », liste des titres (toucher = modifier, « ⋯ » = actions).
-	import { api } from '$lib/api.js';
-	import { openSheet } from '$lib/ui/sheets.js';
+	import { api } from '#lib/api.js';
+	import { openSheet } from '#lib/ui/sheets.js';
 	import {
 		tree, treeLoaded, todo, findAlbum, artistUrl, coverUrl, LIBRARY_URL,
 		sortByTrck, trackNum, trackMissing, songTitle, plural, pastedImage,
-	} from '$lib/library/data.js';
-	import { albumMenu, trackMenu, changeAlbumCover } from '$lib/library/actions.js';
+	} from '#lib/library/data.js';
+	import { albumMenu, trackMenu, changeAlbumCover } from '#lib/library/actions.js';
 	import Icon from '../ui/Icon.svelte';
 	import Cover from '../ui/Cover.svelte';
 	import TrackRow from './TrackRow.svelte';

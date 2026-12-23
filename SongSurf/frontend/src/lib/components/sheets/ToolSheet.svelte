@@ -3,10 +3,10 @@
 	// l'accès passe par les menus « ⋯ ». Ils gardent les styles de metadata.css.
 	import { onMount, untrack } from 'svelte';
 	import { get } from 'svelte/store';
-	import { api } from '$lib/api.js';
-	import { closeSheet } from '$lib/ui/sheets.js';
-	import { tree, findArtist, findAlbum, refreshLibrary, sortByTrck } from '$lib/library/data.js';
-	import '$lib/styles/metadata.css'; // outils experts existants (préfixe .meta-layout)
+	import { api } from '#lib/api.js';
+	import { closeSheet } from '#lib/ui/sheets.js';
+	import { tree, findArtist, findAlbum, refreshLibrary, sortByTrck } from '#lib/library/data.js';
+	import '#lib/styles/metadata.css'; // outils experts existants (préfixe .meta-layout)
 	import Sheet from '../ui/Sheet.svelte';
 	import ArtistAudit from '../metadata/ArtistAudit.svelte';
 	import AlbumReorder from '../metadata/AlbumReorder.svelte';

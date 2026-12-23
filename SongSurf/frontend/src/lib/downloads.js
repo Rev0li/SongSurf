@@ -2,8 +2,8 @@
 // et l'historique de la session (terminés / échecs) reconstruit à partir de
 // last_completed / last_error de /api/status.
 import { writable, derived } from 'svelte/store';
-import { downloadStatus } from '$lib/stores.js';
-import { asText } from '$lib/utils.js';
+import { downloadStatus } from '#lib/stores.js';
+import { asText } from '#lib/utils.js';
 
 const SS_HISTORY = 'ssf.dl.history';
 const MAX_HISTORY = 40;

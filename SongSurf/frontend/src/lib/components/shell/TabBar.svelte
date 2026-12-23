@@ -3,7 +3,7 @@
 	// à l'accueil de la bibliothèque, comme dans une appli de musique.
 	import { page } from '$app/state';
 	import Icon from '../ui/Icon.svelte';
-	import { tabInk } from '$lib/ui/motion.js';
+	import { tabInk } from '#lib/ui/motion.js';
 
 	let onLibrary = $derived(page.url.pathname.startsWith('/library'));
 </script>

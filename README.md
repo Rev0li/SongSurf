@@ -23,7 +23,7 @@ A single container (~40 MB RAM idle) that trusts the identity sent by your rever
 
 - Docker + Docker Compose
 - For production auth: a reverse proxy that authenticates users and sends `X-User-Name` / `X-User-Role` / `X-User-Id` plus `X-Proxy-Token` (see `docs/CONNECTOR.md`)
-- For frontend development only: Node 22+
+- For frontend development only: Node 22.17+
 
 ## Quick start (local)
 

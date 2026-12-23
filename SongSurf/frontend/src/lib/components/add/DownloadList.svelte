@@ -3,11 +3,11 @@
 	// « 3 / 12 titres » avec sa barre —, puis les échecs (Réessayer) et les
 	// terminés de la session, regroupés par album (Voir dans Ma musique).
 	import { goto } from '$app/navigation';
-	import { api } from '$lib/api.js';
-	import { addToast } from '$lib/stores.js';
-	import { myDownloads, dlHistory, removeHistory, clearDoneHistory } from '$lib/downloads.js';
-	import { albumUrl } from '$lib/library/data.js';
-	import { asText, primaryArtist } from '$lib/utils.js';
+	import { api } from '#lib/api.js';
+	import { addToast } from '#lib/stores.js';
+	import { myDownloads, dlHistory, removeHistory, clearDoneHistory } from '#lib/downloads.js';
+	import { albumUrl } from '#lib/library/data.js';
+	import { asText, primaryArtist } from '#lib/utils.js';
 	import Icon from '../ui/Icon.svelte';
 	import Cover from '../ui/Cover.svelte';
 

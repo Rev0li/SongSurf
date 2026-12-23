@@ -1,6 +1,6 @@
 <script>
 	// Compte : pseudo, rôle, retour au portail (le thème est dans la barre du haut).
-	import { user } from '$lib/stores.js';
+	import { user } from '#lib/stores.js';
 	import Sheet from '../ui/Sheet.svelte';
 	import Icon from '../ui/Icon.svelte';
 

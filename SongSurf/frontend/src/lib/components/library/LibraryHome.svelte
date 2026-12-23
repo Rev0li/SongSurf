@@ -7,17 +7,17 @@
 <script>
 	// Accueil de « Ma musique » (SSF-13) : recherche, Artistes / Albums / Titres,
 	// bouton « À remplir », et pour les membres « Récupérer ma musique ».
-	import { user } from '$lib/stores.js';
-	import { myDownloads } from '$lib/downloads.js';
-	import { openSheet } from '$lib/ui/sheets.js';
+	import { user } from '#lib/stores.js';
+	import { myDownloads } from '#lib/downloads.js';
+	import { openSheet } from '#lib/ui/sheets.js';
 	import {
 		tree, treeLoaded, todo, allAlbums, allSongs, artistUrl, albumUrl, coverUrl, pictureUrl,
 		songTitle, byTitle, plural, countSongs,
-	} from '$lib/library/data.js';
-	import { trackMenu } from '$lib/library/actions.js';
-	import { matcher } from '$lib/utils.js';
+	} from '#lib/library/data.js';
+	import { trackMenu } from '#lib/library/actions.js';
+	import { matcher } from '#lib/utils.js';
 	import Icon from '../ui/Icon.svelte';
-	import { fadeIn, tabInk } from '$lib/ui/motion.js';
+	import { fadeIn, tabInk } from '#lib/ui/motion.js';
 	import { slide } from 'svelte/transition';
 	import Cover from '../ui/Cover.svelte';
 	import TrackRow from './TrackRow.svelte';

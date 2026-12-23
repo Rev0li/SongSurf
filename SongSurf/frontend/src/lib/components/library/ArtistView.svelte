@@ -1,12 +1,12 @@
 <script>
 	// Page d'un artiste : photo, albums. « ⋯ » : photo, et outils experts pour l'admin.
-	import { tree, treeLoaded, todo, findArtist, albumUrl, coverUrl, pictureUrl, LIBRARY_URL, plural, countSongs, pastedImage } from '$lib/library/data.js';
-	import { artistMenu, changeArtistPicture, pickImage } from '$lib/library/actions.js';
+	import { tree, treeLoaded, todo, findArtist, albumUrl, coverUrl, pictureUrl, LIBRARY_URL, plural, countSongs, pastedImage } from '#lib/library/data.js';
+	import { artistMenu, changeArtistPicture, pickImage } from '#lib/library/actions.js';
 	import Icon from '../ui/Icon.svelte';
 	import Cover from '../ui/Cover.svelte';
 	import CoverFlow from './CoverFlow.svelte';
 	import { tick } from 'svelte';
-	import { snapshot, morph } from '$lib/ui/coverMorph.js';
+	import { snapshot, morph } from '#lib/ui/coverMorph.js';
 
 	let { path, onBack } = $props();
 

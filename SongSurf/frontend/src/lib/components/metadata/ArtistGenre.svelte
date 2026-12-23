@@ -2,9 +2,9 @@
 	import { untrack } from 'svelte';
 	// Genre (TCON) de l'artiste (mode expert) : une saisie réécrite sur tous ses
 	// titres, pré-remplie avec la combinaison de genres la plus fréquente.
-	import { api } from '$lib/api.js';
-	import { addToast, confirmAction } from '$lib/stores.js';
-	import { countSongs } from '$lib/metadata/id3.js';
+	import { api } from '#lib/api.js';
+	import { addToast, confirmAction } from '#lib/stores.js';
+	import { countSongs } from '#lib/metadata/id3.js';
 
 	let {
 		artist,
