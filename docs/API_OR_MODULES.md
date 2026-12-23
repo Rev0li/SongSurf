@@ -30,7 +30,7 @@ Reference generated from the current code (`server/app.py`, `server/auth/`, `ser
   "worker": { "songs_before_mine": null, "owner": null, "current": null },
   "pending": [ { "artist": "…", "title": "…", "album": "…" } ],
   "jobs": [ { "job_id": 7, "total": 12, "remaining": 8, "active": true, "album": "…", "artist": "…", "title": "…" } ],
-  "last_completed": {…}, "last_error": null,
+  "last_completed": {…}, "last_error": null, "history_last_id": 128,
   "cookies_present": true, "cookies_age_days": 0.4
 }
 ```
@@ -49,6 +49,17 @@ Phases: `downloading` (0–50 weighted) → `converting` (55) → `organizing` (
 | `/api/download-playlist` | POST | Queue a whole album as one job. Body: `{playlist_metadata: {title, artist, year, songs[]}}` — each song keeps its own `artists` and `track_number`; album-level artist becomes `TPE2`. Returns `{added, total, queue_size}` (`queue_size` = songs queued but not yet started) |
 
 Songs in playlist extraction carry: `{title, artist, artists[], url, id, duration, track_number}`.
+
+### History and cancel
+
+All limited to the caller's own entries (SQLite `history`, last 500 per user).
+
+| Route | Method | Description |
+|---|---|---|
+| `/api/history` | GET | `{entries: [{id, status: 'done' \| 'skipped' \| 'error', title, artist, album, file_path, error, can_retry, created_at}]}`, newest first. `/api/status` `history_last_id` changes when there is something new |
+| `/api/history/retry` | POST | `{ids}` — requeue failures (songs of one album = one job; extension links are analyzed again). Retried entries leave the history. 429 at the first refusal (quota, queue full), the rest stays |
+| `/api/history/delete` | POST | `{ids}` or `{all: true}` |
+| `/api/cancel` | POST | `{job_id}` (from `/api/status` `jobs`) — removes the job's pending songs and interrupts its current one (during FFmpeg conversion: discarded when it ends). Songs already downloaded stay, nothing is written to the history. 404 if already over |
 
 ### ZIP export
 

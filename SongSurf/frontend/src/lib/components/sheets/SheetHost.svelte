@@ -13,6 +13,7 @@
 	import FillWizard from './FillWizard.svelte';
 	import RecoverSheet from './RecoverSheet.svelte';
 	import ToolSheet from './ToolSheet.svelte';
+	import HistorySheet from './HistorySheet.svelte';
 
 	const KINDS = {
 		account: AccountSheet,
@@ -23,6 +24,7 @@
 		fill: FillWizard,
 		recover: RecoverSheet,
 		tool: ToolSheet,
+		history: HistorySheet,
 	};
 
 	let lastState;

@@ -81,4 +81,4 @@ Stack : Svelte 5.63 (runes), SvelteKit 3.7, Vite 8.4, adapter-static, Node 22 (i
 ## 4. Routes utilisées par le frontend
 
 `me`, `status`, `extract`, `download`, `download-playlist`, `prepare-zip`, `zip-status`, `download-zip`, `library`, `library/todo`, `library/move`, `move-folder`, `delete-folder`, `delete-song`, `folder-cover`, `artist-picture`, `song-meta`, `song-meta/save`, `album-cover/upload`, `artist-cover/upload`, `album-tracks`, `album-status` (suggestion de genre, outil genre), `album-tags/save`, `renumber-album`, `set-artist-genre`, `audit/artist`, `audit/apply`.
-Extension : `cookies/update`, `preview`, `queue-direct`, `queue-direct/status`. rev0auth : `admin/dl-logs`.
+Extension : `cookies/update`, `preview`, `queue-direct`, `queue-direct/status`. Historique (`HistorySheet`, `DownloadList`) : `history`, `history/retry`, `history/delete`. Arrêter un ajout : `cancel`. rev0auth : `admin/dl-logs`.

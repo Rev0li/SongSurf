@@ -1,78 +1,97 @@
-// Téléchargements vus par l'utilisateur (SSF-13) : le titre en cours, la file,
-// et l'historique de la session (terminés / échecs) reconstruit à partir de
-// last_completed / last_error de /api/status.
+// Téléchargements vus par l'utilisateur : le titre en cours, la file (/api/status)
+// et l'historique durable gardé par le serveur (/api/history).
 import { writable, derived } from 'svelte/store';
-import { downloadStatus } from '#lib/stores.js';
-import { asText } from '#lib/utils.js';
+import { api } from '#lib/api.js';
+import { downloadStatus, addToast } from '#lib/stores.js';
+import { asText, primaryArtist } from '#lib/utils.js';
 
-const SS_HISTORY = 'ssf.dl.history';
-const MAX_HISTORY = 40;
+/** [{ id, status: 'done'|'skipped'|'error', title, artist, album, file_path, error, can_retry, created_at }] (récent d'abord) */
+export const dlHistory = writable([]);
 
-function ssLoad() {
-	try { return JSON.parse(sessionStorage.getItem(SS_HISTORY) ?? '[]'); } catch { return []; }
+let shownRev = null;  // history_last_id du dernier chargement
+let newestSeen = null; // plus grand id déjà vu (null = premier chargement)
+
+async function loadHistory() {
+	const { entries } = await api.history();
+	const fresh = newestSeen === null ? [] : entries.filter((e) => e.id > newestSeen);
+	newestSeen = Math.max(newestSeen ?? 0, ...entries.map((e) => e.id));
+	dlHistory.set(entries);
+	return fresh;
 }
-
-/** [{ key, status: 'done'|'error', title, artist, album, filePath?, skipped?, error?, url?, metadata? }] (récent d'abord) */
-export const dlHistory = writable(typeof sessionStorage === 'undefined' ? [] : ssLoad());
-dlHistory.subscribe((list) => {
-	try { sessionStorage.setItem(SS_HISTORY, JSON.stringify(list)); } catch { /* ignore */ }
-});
-
-let lastDone = null;
-let lastError = null;
-let baseline = false;
 
 /**
- * À appeler après chaque /api/status. Renvoie { completed, failed } (nouveaux
- * événements depuis l'appel précédent) ; le 1er appel fixe seulement la base
- * (pas de faux « terminé » pour un résultat d'une session précédente).
+ * À appeler après chaque /api/status : recharge l'historique s'il a changé. Renvoie
+ * les nouvelles entrées { completed: [...], failed: [...] } (vide au 1er appel).
  */
-export function ingestStatus(st) {
-	const doneTs = st.last_completed?.timestamp ?? null;
-	const errTs = st.last_error?.timestamp ?? null;
-	const out = { completed: null, failed: null };
-	if (!baseline) {
-		baseline = true;
-		lastDone = doneTs;
-		lastError = errTs;
-		return out;
-	}
-	if (doneTs && doneTs !== lastDone) {
-		lastDone = doneTs;
-		const m = st.last_completed.metadata ?? {};
-		const item = {
-			key: `d-${doneTs}`, status: 'done',
-			title: asText(m.title, '…'), artist: asText(m.artist), album: asText(m.album),
-			filePath: st.last_completed.file_path ?? '', skipped: !!st.last_completed.skipped,
-		};
-		pushHistory(item);
-		out.completed = item;
-	}
-	if (errTs && errTs !== lastError) {
-		lastError = errTs;
-		const m = st.last_error.metadata ?? {};
-		const item = {
-			key: `e-${errTs}`, status: 'error',
-			title: asText(m.title, '…'), artist: asText(m.artist), album: asText(m.album),
-			error: asText(st.last_error.error, 'Téléchargement échoué.'),
-			url: st.last_error.url ?? '', metadata: m,
-		};
-		pushHistory(item);
-		out.failed = item;
-	}
-	return out;
+export async function ingestStatus(st) {
+	const rev = st.history_last_id ?? 0;
+	if (rev === shownRev) return { completed: [], failed: [] };
+	const fresh = await loadHistory();
+	shownRev = rev;
+	return { completed: fresh.filter((e) => e.status !== 'error'), failed: fresh.filter((e) => e.status === 'error') };
 }
 
-function pushHistory(item) {
-	dlHistory.update((list) => [item, ...list.filter((x) => x.key !== item.key)].slice(0, MAX_HISTORY));
+/** Relance des échecs ; le serveur les retire de l'historique une fois repartis. */
+export async function retryHistory(entries) {
+	const ids = entries.filter((e) => e.can_retry).map((e) => e.id);
+	if (!ids.length) return;
+	try {
+		const { retried } = await api.historyRetry(ids);
+		addToast(retried > 1 ? `${retried} ajouts relancés.` : `« ${asText(entries[0].title, '…')} » relancé.`, 'info');
+	} catch (e) {
+		addToast(e.message || 'Impossible de relancer.', 'error', 8000);
+	}
+	await loadHistory().catch(() => {});
 }
 
-export function removeHistory(key) {
-	dlHistory.update((list) => list.filter((x) => x.key !== key));
+/** entries, ou 'all' pour tout vider. */
+export async function deleteHistory(entries) {
+	try {
+		await api.historyDelete(entries === 'all' ? { all: true } : { ids: entries.map((e) => e.id) });
+		await loadHistory();
+	} catch (e) {
+		addToast(e.message || 'Impossible d\'effacer.', 'error');
+	}
 }
 
-export function clearDoneHistory() {
-	dlHistory.update((list) => list.filter((x) => x.status !== 'done'));
+/** Arrête un ajout : titres en attente retirés, titre en cours interrompu. */
+export async function cancelDownload(jobId) {
+	try {
+		await api.cancelJob(jobId);
+		downloadStatus.update((s) => ({ ...s, jobs: (s.jobs ?? []).filter((j) => j.job_id !== jobId) }));
+		addToast('Ajout arrêté.', 'info');
+	} catch (e) {
+		addToast(e.message || 'Impossible d\'arrêter cet ajout.', 'error');
+	}
+}
+
+// ── Regroupement : un album = une ligne, échecs et réussites séparés ─────────
+export const albumKey = (artist, album) => `${primaryArtist(artist ?? '').toLowerCase()}|${asText(album).toLowerCase()}`;
+
+export function groupHistory(list) {
+	const groups = new Map();
+	for (const h of list) {
+		const status = h.status === 'error' ? 'error' : 'done';
+		const key = `${status}|${h.album ? albumKey(h.artist, h.album) : h.id}`;
+		if (!groups.has(key)) groups.set(key, { key, status, album: h.album, artist: h.artist ? primaryArtist(h.artist) : '', items: [] });
+		groups.get(key).items.push(h);
+	}
+	return [...groups.values()];
+}
+
+/** Chemin « Artiste/Album » d'un groupe, sinon null. */
+export function albumOf(g) {
+	const parts = (g.items.find((h) => h.file_path)?.file_path ?? '').split('/');
+	return parts.length >= 3 ? parts.slice(0, -1).join('/') : null;
+}
+
+export function historyLabel(g) {
+	const n = g.items.length;
+	if (g.status === 'error') return n > 1 ? `${n} titres en échec : ${g.items[0].error}` : `Échec : ${g.items[0].error}`;
+	const skipped = g.items.filter((h) => h.status === 'skipped').length;
+	if (n === 1) return skipped ? 'Déjà dans ta bibliothèque' : 'Ajouté à Ma musique';
+	if (skipped === n) return `${n} titres déjà dans ta bibliothèque`;
+	return `${n - skipped} titre${n - skipped > 1 ? 's' : ''} ajouté${n - skipped > 1 ? 's' : ''}${skipped ? `, ${skipped} déjà là` : ''}`;
 }
 
 // Avancement : le serveur estime celui du titre en cours au temps écoulé
@@ -106,7 +125,7 @@ export const myDownloads = derived(downloadStatus, ($s) => {
 		const key = `${j.job_id}:${total}:${j.album}`; // pas le titre : il change à chaque piste
 		live.add(key);
 		return {
-			key, total, done, isAlbum: total > 1,
+			key, jobId: j.job_id, total, done, isAlbum: total > 1,
 			album: asText(j.album), artist: asText(j.artist), title: asText(j.title, '…'),
 			active: running,
 			currentTitle: running ? asText(current?.title, '') : '',

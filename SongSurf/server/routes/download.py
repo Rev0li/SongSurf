@@ -9,7 +9,7 @@ from auth.provider import auth_required, get_current_user, is_identified, unauth
 from core import queue
 from core.config import logger
 from core.progress import _song_clock, _song_percent
-from core.queue import (downloader, download_status, queue_lock,
+from core.queue import (_cancel_job, downloader, download_status, queue_lock,
                         _last_completed_by_user, _last_error_by_user,
                         _daily_left, _daily_limit_for, _duration, _enqueue_checked,
                         _is_valid_youtube_url, _job_owner, _today)
@@ -30,8 +30,10 @@ def get_status():
     queue_size = queue.store.pending_count()
     my_pending = queue.store.pending_for(my_key)
     songs_before = queue.store.songs_before(my_key) if my_pending else None
+    history_last_id = queue.store.history_last_id(my_key)
     with queue_lock:
         status = download_status.copy()
+        status['history_last_id'] = history_last_id
         status['queue_size'] = queue_size
         current_pct = 0.0
         if status['in_progress']:
@@ -205,3 +207,13 @@ def download_playlist():
                         'queue_size': queue.store.pending_count()})
     except Exception as e:
         return jsonify({'success': False, 'error': str(e)}), 500
+
+
+@download_bp.route('/api/cancel', methods=['POST'])
+@auth_required
+def cancel_job():
+    """Arrête un ajout de l'appelant (job_id vient de `jobs` dans /api/status)."""
+    job_id = (request.get_json(silent=True) or {}).get('job_id')
+    if not isinstance(job_id, int) or not _cancel_job(get_current_user(), job_id):
+        return jsonify({'success': False, 'error': 'Cet ajout est déjà terminé.'}), 404
+    return jsonify({'success': True})

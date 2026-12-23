@@ -176,3 +176,22 @@ def _enqueue_checked(user: dict, songs) -> dict | None:
             return {'success': False, 'error': error, 'code': 'daily_limit'}
         _enqueue_job(user, songs)
     return None
+
+
+# Titre en cours à arrêter (id dans la file) : lu par le worker et par yt-dlp.
+cancelled_ids: set = set()
+
+
+def _cancel_job(user: dict, job_id: int) -> bool:
+    """Arrête un ajout de l'utilisateur : titres en attente retirés, titre en cours
+    interrompu. Les titres déjà téléchargés restent. False si l'ajout n'existe plus."""
+    removed, active_id = store.cancel_job(_user_key(user), job_id)
+    if active_id is not None:
+        cancelled_ids.add(active_id)
+    if removed:
+        with queue_lock:
+            done = int(download_status.get('batch_done', 0))
+            download_status['batch_total'] = max(done, int(download_status.get('batch_total', 0)) - removed)
+            if done >= download_status['batch_total'] and store.pending_count() == 0:
+                download_status['batch_active'] = False
+    return bool(removed) or active_id is not None

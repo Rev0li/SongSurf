@@ -38,11 +38,12 @@
 
 			// Titre terminé → « Ma musique » se met à jour (regroupé : un album = une
 			// rafale de titres). Échec (cookies, âge…) → message + « Réessayer » dans « En cours ».
-			const { completed, failed } = ingestStatus(st);
-			if (completed && !libraryRefresh) {
+			const { completed, failed } = await ingestStatus(st);
+			if (completed.length && !libraryRefresh) {
 				libraryRefresh = setTimeout(() => { libraryRefresh = null; refreshLibrary(); }, 2500);
 			}
-			if (failed) addToast(`« ${failed.title} » : ${failed.error}`, 'error', 8000);
+			if (failed.length === 1) addToast(`« ${failed[0].title} » : ${failed[0].error}`, 'error', 8000);
+			else if (failed.length) addToast(`${failed.length} ajouts en échec : ${failed[0].error}`, 'error', 8000);
 		} catch {
 			// ignore transient errors
 		}

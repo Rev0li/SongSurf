@@ -31,6 +31,7 @@ from routes.extension import extension_bp
 from routes.library import library_bp
 from routes.metadata import metadata_bp
 from routes.admin import admin_bp
+from routes.history import history_bp
 from routes.pages import pages_bp
 from routes.zip import zip_bp
 
@@ -51,6 +52,7 @@ app.register_blueprint(library_bp)
 app.register_blueprint(metadata_bp)
 app.register_blueprint(admin_bp)
 app.register_blueprint(zip_bp)
+app.register_blueprint(history_bp)
 app.register_blueprint(pages_bp)
 
 

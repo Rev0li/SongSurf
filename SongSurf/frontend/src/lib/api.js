@@ -36,6 +36,19 @@ export const api = {
 	downloadPlaylist(payload) {
 		return request('/api/download-playlist', { method: 'POST', body: JSON.stringify(payload) });
 	},
+	history() {
+		return request('/api/history');
+	},
+	historyRetry(ids) {
+		return request('/api/history/retry', { method: 'POST', body: JSON.stringify({ ids }) });
+	},
+	// what : { ids } ou { all: true }
+	historyDelete(what) {
+		return request('/api/history/delete', { method: 'POST', body: JSON.stringify(what) });
+	},
+	cancelJob(jobId) {
+		return request('/api/cancel', { method: 'POST', body: JSON.stringify({ job_id: jobId }) });
+	},
 	prepareZip() {
 		return request('/api/prepare-zip', { method: 'POST' });
 	},

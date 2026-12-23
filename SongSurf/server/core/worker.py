@@ -4,6 +4,7 @@ cookies, arrêt propre.
 """
 import glob
 import logging
+import re
 import sys
 import time
 from datetime import datetime
@@ -60,7 +61,10 @@ def _friendly_download_error(msg: str) -> str:
     if _is_cookie_error(msg):
         return ("Vidéo restreinte (âge ou connexion requise). Resynchronise tes "
                 "cookies YouTube via l'extension Chrome, puis relance le téléchargement.")
-    return msg
+    if re.search(r'video (?:is )?(?:unavailable|not available)', msg or '', re.IGNORECASE):
+        return "Cette vidéo n'est pas disponible sur YouTube."
+    # « ERROR: [youtube] abc: raison » → « raison »
+    return re.sub(r'^ERROR:\s*(?:\[[^\]]+\]\s*(?:[\w-]+:\s*)?)?', '', msg or '')
 
 
 # ── Queue worker ───────────────────────────────────────────────────────────────
@@ -71,6 +75,14 @@ def _batch_progress_after_song():
     if (download_status['batch_done'] >= download_status.get('batch_total', 0)
             and queue.store.pending_count() == 0):
         download_status['batch_active'] = False
+
+
+def _remove_temp_files(metadata) -> str:
+    """Supprime les fichiers temporaires d'un titre interrompu. Retourne leur préfixe."""
+    prefix = downloader._temp_filename_from_metadata(metadata or {})
+    for f in downloader.temp_dir.glob(f'{glob.escape(prefix)}*'):
+        f.unlink(missing_ok=True)
+    return prefix
 
 
 def _process_song(item):
@@ -85,6 +97,7 @@ def _process_song(item):
     user_pseudo = item.get('user_pseudo', '')
     owner       = {'uid': user_key, 'sub': user_pseudo, 'role': item.get('user_role', 'member')}
     cookies_file = _user_cookies_file(owner)
+    cancelled    = lambda: item.get('queue_id') in queue.cancelled_ids
 
     with queue_lock:
         # Progression remise à zéro AVANT de passer en cours : sinon /api/status voit
@@ -118,7 +131,7 @@ def _process_song(item):
             # Cookies supprimés entre la mise en file et le téléchargement.
             if not cookies_file.is_file():
                 raise Exception(COOKIES_MISSING_MSG)
-            result = downloader.download(url, metadata, cookiefile=str(cookies_file))
+            result = downloader.download(url, metadata, cookiefile=str(cookies_file), cancelled=cancelled)
 
             if not result['success']:
                 raise Exception(result.get('error', 'Erreur inconnue'))
@@ -130,6 +143,9 @@ def _process_song(item):
                     metadata.get('title', ''),
                     metadata.get('album', ''),
                 )
+
+            if cancelled():   # arrêté pendant la conversion, qu'on ne peut pas couper
+                raise Exception('Arrêté')
 
             org_result = org.organize(result['file_path'], metadata)
             if not org_result['success']:
@@ -154,6 +170,8 @@ def _process_song(item):
                 'timestamp': datetime.now().isoformat(),
             }
             _batch_progress_after_song()
+        queue.store.history_add(user_key, 'skipped' if _skipped else 'done', metadata,
+                                file_path=org_result.get('final_path', ''))
 
         # Un doublon ignoré ne compte pas comme téléchargement (quota, logs, events).
         if _skipped:
@@ -173,6 +191,14 @@ def _process_song(item):
             queue.store.daily_increment(user_key, _today())
 
     except Exception as e:
+        if cancelled():
+            prefix = _remove_temp_files(metadata)
+            with queue_lock:
+                download_status['in_progress']    = False
+                download_status['current_download'] = None
+                _batch_progress_after_song()
+            logger.info(f"✋ Arrêté par l'utilisateur : {prefix}")
+            return
         err_msg  = str(e)
         friendly = _friendly_download_error(err_msg)
         if _is_cookie_error(err_msg):
@@ -186,6 +212,8 @@ def _process_song(item):
                 'timestamp': datetime.now().isoformat(),
             }
             _batch_progress_after_song()
+        queue.store.history_add(user_key, 'error', metadata, error=friendly, retry={
+            'kind': 'song', 'url': url, 'metadata': metadata, 'duration': item.get('duration')})
         events_client.emit(
             'download_failed',
             pseudo=user_pseudo or user_key[:8],
@@ -207,11 +235,12 @@ def _worker_step() -> bool:
         return False
     item_id, item = claimed
     try:
-        _process_song(item)
+        _process_song({**item, 'queue_id': item_id})
     except Exception as e:
         logger.error(f"❌ Worker error (titre): {e}")
     finally:
         queue.store.finish(item_id)
+        queue.cancelled_ids.discard(item_id)
     return True
 
 
@@ -264,9 +293,7 @@ def _on_sigterm(signum, _frame):
     with queue_lock:
         current = download_status.get('current_download')
     if current:
-        prefix = downloader._temp_filename_from_metadata(current.get('metadata') or {})
-        for f in downloader.temp_dir.glob(f'{glob.escape(prefix)}*'):
-            f.unlink(missing_ok=True)
+        prefix = _remove_temp_files(current.get('metadata'))
         logger.warning(f"🛑 Arrêt pendant un téléchargement — fichiers temporaires de « {prefix} » supprimés")
     logger.info(f"🛑 Signal {signum} reçu — arrêt propre")
     sys.exit(0)
