@@ -58,10 +58,10 @@
     document.body.appendChild(toastEl);
   }
 
-  function showToast(emoji, msg, isError = false, onClick = null) {
+  function showToast(emoji, msg, isError = false, onClick = null, duration = onClick ? 6000 : 3500) {
     ensureToast();
     toastEl.style.background = isError ? '#742a2a' : '#1a202c';
-    toastEl.innerHTML = `<span style="font-size:17px;flex-shrink:0">${emoji}</span><span>${msg}</span>`;
+    toastEl.innerHTML = `<span style="font-size:17px;flex-shrink:0">${emoji}</span><span>${esc(msg)}</span>`;
     toastEl.style.opacity = '1';
     toastEl.style.transform = 'translateY(0)';
     toastEl.style.pointerEvents = onClick ? 'auto' : 'none';
@@ -72,8 +72,18 @@
       toastEl.style.opacity = '0';
       toastEl.style.transform = 'translateY(10px)';
       toastEl.style.pointerEvents = 'none';
-    }, onClick ? 6000 : 3500);
+    }, duration);
   }
+
+  // Échecs de l'analyse, arrivés après la confirmation : affichés plus longtemps,
+  // un clic ouvre SongSurf.
+  chrome.runtime.onMessage.addListener((msg) => {
+    if (msg.type !== 'QUEUE_ERRORS') return;
+    const n    = msg.errors.length;
+    const text = msg.total === 1 ? `Ajout impossible : ${msg.errors[0]}`
+                                 : `${n} ajout${n > 1 ? 's' : ''} sur ${msg.total} en échec : ${msg.errors[0]}`;
+    showToast('❌', text, true, () => chrome.runtime.sendMessage({ type: 'OPEN_SONGSURF' }), 15000);
+  });
 
   // Erreur de résultat : session du portail absente → toast cliquable qui ouvre SongSurf
   function showResultError(result, fallback = 'Erreur') {
@@ -219,7 +229,7 @@
       closePanel();
       if (result && result.success) {
         const typeLabel = TYPE_META[result.type]?.label || 'Élément';
-        showToast('✅', `${typeLabel} ajouté(e) à la queue SongSurf`);
+        showToast('✅', `${typeLabel} : envoi à SongSurf réussi, analyse en cours`);
         flashButton('green');
       } else {
         showResultError(result);
@@ -339,7 +349,9 @@
 
       closePanel();
       if (result && result.success) {
-        showToast('✅', `${result.added} ${noun}${result.added > 1 ? 's' : ''} ajouté${result.added > 1 ? 's' : ''} à la queue SongSurf`);
+        const sent = `${result.added} ${noun}${result.added > 1 ? 's' : ''} envoyé${result.added > 1 ? 's' : ''} à SongSurf`;
+        if (result.failed) showToast('⚠️', `${sent}, ${result.failed} refusé${result.failed > 1 ? 's' : ''} : ${result.error || 'erreur réseau'}`, true, null, 10000);
+        else showToast('✅', `${sent}, analyse en cours`);
         flashButton('green');
       } else {
         showResultError(result);

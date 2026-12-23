@@ -128,6 +128,6 @@ export const myDownloads = derived(downloadStatus, ($s) => {
 	};
 });
 
-/** Ajouts restants aujourd'hui (membres) ; null = illimité (admin) ou inconnu. */
+/** Ajouts restants aujourd'hui, titres en file déduits (membres) ; null = illimité (admin) ou inconnu. */
 export const dailyLeft = derived(downloadStatus, ($s) =>
-	$s.daily_limit ? Math.max(0, $s.daily_limit - ($s.daily_count ?? 0)) : null);
+	$s.daily_limit ? ($s.daily_left ?? null) : null);

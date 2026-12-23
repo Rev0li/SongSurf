@@ -87,18 +87,33 @@ def _daily_limit_for(user: dict) -> int:
     return max(0, config.DAILY_DOWNLOAD_LIMIT)
 
 
-def _daily_limit_reached(user: dict) -> bool:
+def _daily_left(user: dict) -> int | None:
+    """Titres que l'utilisateur peut encore ajouter aujourd'hui ; None = illimité.
+    Ceux déjà dans la file comptent : sinon plusieurs albums ajoutés de suite
+    passeraient tous avant le premier téléchargement terminé."""
     limit = _daily_limit_for(user)
-    return limit > 0 and store.daily_count(_user_key(user), _today()) >= limit
+    if not limit:
+        return None
+    key = _user_key(user)
+    return max(0, limit - store.daily_count(key, _today()) - store.queued_songs(key))
+
+
+def _quota_error(user: dict, wanted: int = 1) -> str | None:
+    """Message de refus si `wanted` titres dépassent ce qui reste aujourd'hui."""
+    left = _daily_left(user)
+    if left is None or wanted <= left:
+        return None
+    limit = _daily_limit_for(user)
+    if left == 0:
+        return f'Limite journalière atteinte ({limit} titres par jour). Réessaie demain.'
+    return (f"Trop de titres : {wanted} demandés, il t'en reste {left} aujourd'hui "
+            f'(limite de {limit} par jour). Rien n\'a été ajouté.')
 
 
 def _daily_limit_response(user: dict):
-    """429 si le quota du jour est atteint, sinon None."""
-    if not _daily_limit_reached(user):
-        return None
-    limit = _daily_limit_for(user)
-    return jsonify({'success': False, 'error': f'Limite journalière atteinte ({limit} titres/jour).',
-                    'code': 'daily_limit'}), 429
+    """429 si le quota du jour est déjà épuisé, sinon None."""
+    error = _quota_error(user)
+    return (jsonify({'success': False, 'error': error, 'code': 'daily_limit'}), 429) if error else None
 
 
 def _queue_full(user: dict) -> bool:
@@ -138,7 +153,7 @@ def _duration(value) -> int:
 def _enqueue_job(user: dict, songs):
     """Empile un job (liste de titres) de `user` dans la file persistante.
 
-    L'appelant vérifie _queue_full() avant (→ 429).
+    Sans contrôle : les routes passent par _enqueue_checked().
     """
     if not songs:
         return 0
@@ -146,3 +161,18 @@ def _enqueue_job(user: dict, songs):
     _start_or_extend_batch(added)
     _queue_wakeup.set()
     return added
+
+
+_enqueue_check_lock = threading.Lock()   # contrôle + ajout indissociables
+
+
+def _enqueue_checked(user: dict, songs) -> dict | None:
+    """Ajoute les titres si la file et le quota le permettent : tout ou rien.
+    Retourne None si c'est ajouté, sinon le refus {success, error, code}."""
+    with _enqueue_check_lock:
+        if _queue_full(user):
+            return {'success': False, 'error': QUEUE_FULL_MSG, 'code': 'queue_full'}
+        if error := _quota_error(user, len(songs)):
+            return {'success': False, 'error': error, 'code': 'daily_limit'}
+        _enqueue_job(user, songs)
+    return None

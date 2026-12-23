@@ -144,6 +144,13 @@ class StateStore:
             ).fetchone()
         return row[0]
 
+    def queued_songs(self, user_key: str) -> int:
+        """Titres de l'utilisateur encore dans la file, celui en cours compris."""
+        with self._lock:
+            row = self._db.execute(
+                'SELECT COUNT(*) FROM queue_items WHERE user_key = ?', (user_key,)).fetchone()
+        return row[0]
+
     def pending_count(self) -> int:
         """Titres en attente (pas encore démarrés), tous utilisateurs confondus."""
         with self._lock:

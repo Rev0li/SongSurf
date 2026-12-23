@@ -4,6 +4,7 @@
 	import { api } from '$lib/api.js';
 	import { addToast } from '$lib/stores.js';
 	import { asText, inferPlaylistArtist } from '$lib/utils.js';
+	import { dailyLeft } from '$lib/downloads.js';
 	import Icon from '../ui/Icon.svelte';
 	import Cover from '../ui/Cover.svelte';
 
@@ -23,6 +24,9 @@
 
 	let isAlbum = $derived(!!extract?.is_playlist);
 	let songs = $derived(extract?.songs ?? []);
+	// Quota du jour dépassé : dit avant l'envoi (le serveur refuse aussi)
+	let wanted = $derived(isAlbum ? songs.length : 1);
+	let overQuota = $derived($dailyLeft !== null && wanted > $dailyLeft);
 
 	async function analyze(raw) {
 		const link = (raw ?? '').trim();
@@ -198,7 +202,14 @@
 			</div>
 		{/if}
 
-		<button class="rv-pill gel block big with-ico" type="button" onclick={add} disabled={submitting}>
+		{#if overQuota}
+			<p class="note" role="alert">
+				{$dailyLeft === 0
+					? "Tu as atteint ta limite du jour : tu pourras l'ajouter demain."
+					: `${wanted} titres, mais il t'en reste ${$dailyLeft} aujourd'hui.`}
+			</p>
+		{/if}
+		<button class="rv-pill gel block big with-ico" type="button" onclick={add} disabled={submitting || overQuota}>
 			<Icon name="plus" />{submitting ? 'Envoi…' : isAlbum ? `Ajouter les ${songs.length} titres` : 'Ajouter à Ma musique'}
 		</button>
 	</article>
