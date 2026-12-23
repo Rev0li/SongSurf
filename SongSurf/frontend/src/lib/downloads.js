@@ -72,7 +72,8 @@ export function groupHistory(list) {
 	const groups = new Map();
 	for (const h of list) {
 		const status = h.status === 'error' ? 'error' : 'done';
-		const key = `${status}|${h.album ? albumKey(h.artist, h.album) : h.id}`;
+		// Échecs : une ligne par raison, pour décider de chacune (Réessayer / Annuler)
+		const key = `${status}|${h.album ? albumKey(h.artist, h.album) : h.id}|${status === 'error' ? h.error : ''}`;
 		if (!groups.has(key)) groups.set(key, { key, status, album: h.album, artist: h.artist ? primaryArtist(h.artist) : '', items: [] });
 		groups.get(key).items.push(h);
 	}

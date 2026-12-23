@@ -104,7 +104,7 @@
 									<Icon name="retry" size={16} />{many ? 'Tout réessayer' : 'Réessayer'}
 								</button>
 							{/if}
-							<button class="rv-pill sm" type="button" onclick={() => deleteHistory(g.items)}>Retirer</button>
+							<button class="rv-pill sm" type="button" onclick={() => deleteHistory(g.items)}>{g.items.some((h) => h.can_retry) ? 'Annuler' : 'Retirer'}</button>
 						</div>
 					</div>
 				</li>

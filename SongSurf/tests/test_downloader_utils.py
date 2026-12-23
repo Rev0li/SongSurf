@@ -247,24 +247,12 @@ def test_find_replacement_is_strict(downloader, entry, ok):
     assert found == ('https://music.youtube.com/watch?v=new' if ok else None)
 
 
-@pytest.mark.parametrize('error,video,formats,ok', [
-    ('unable to download video data: HTTP Error 403: Forbidden', False, ['webm', 'm3u8'], True),
-    ('unable to download video data: HTTP Error 403: Forbidden', True, ['webm'], False),   # déjà en HLS
-    ('Video unavailable', False, ['webm'], False),
-])
-def test_refused_song_is_retried_through_hls(tmp_path, error, video, formats, ok):
-    from downloader import AUDIO_FORMAT, YouTubeDownloader
+@pytest.mark.parametrize('hls', [False, True])
+def test_download_never_retries_by_itself(tmp_path, hls):
+    from downloader import YouTubeDownloader
     from yt_dlp.utils import DownloadError
-    d, tried = YouTubeDownloader(tmp_path / 'temp', tmp_path / 'music'), []
-
-    def fake(url, name, audio_format=AUDIO_FORMAT, **_):
-        tried.append('m3u8' if 'm3u8' in audio_format else 'webm')
-        if tried[-1] == 'webm':
-            (d.temp_dir / f'{name}.webm.part').write_bytes(b'x')
-            raise DownloadError(error)
-        (d.temp_dir / f'{name}.mp3').write_bytes(b'x')
-    with patch.object(d, '_download_to_temp', side_effect=fake):
-        res = d.download('https://music.youtube.com/watch?v=a', {'artist': 'A', 'title': 'T [x]',
-                                                                 **({'video': 'a'} if video else {})})
-    assert (tried, res['success']) == (formats, ok)
-    assert not ok or not list(d.temp_dir.glob('*.part'))
+    d = YouTubeDownloader(tmp_path / 'temp', tmp_path / 'music')
+    with patch.object(d, '_download_to_temp', side_effect=DownloadError('HTTP Error 403: Forbidden')) as tried:
+        res = d.download('https://music.youtube.com/watch?v=a', {'artist': 'A', 'title': 'T'}, hls=hls)
+    assert tried.call_count == 1 and not res['success']
+    assert ('m3u8' in tried.call_args.kwargs['audio_format']) is hls
