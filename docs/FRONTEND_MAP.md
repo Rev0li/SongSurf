@@ -38,6 +38,7 @@ Stack : Svelte 5.63 (runes), SvelteKit 3.7, Vite 8.4, adapter-static, Node 22 (i
 | Logo et onglets (`Tabs`) | Ordinateur seulement, sous la barre : Ajouter / Ma musique |
 | Onglets du bas | Ajouter / Ma musique ; « Ma musique » touché depuis une sous-page ramène à l'accueil |
 | Mini-barre | L'ajout en cours : un album = « Titre 4 sur 12 » + sa barre (ne recule jamais), « +N ajouts » s'il y en a d'autres ; ou « en attente, ton tour dans N titres » ; visible partout sauf sur Ajouter ; un appui ouvre Ajouter |
+| Extension (`ExtensionSheet`, `lib/extension.js`) | Ordinateur seulement, sur Ajouter : « Installer l'extension » ou « Mettre à jour l'extension » → tutoriel et téléchargement ; rien si elle est à jour |
 | Toasts, fenêtre de confirmation | Inchangés (l'avertissement d'inactivité a disparu avec le Watcher, SSF-16) |
 | Webapp (écran d'accueil) | `static/manifest.json` (plein écran, `start_url` `/`) chargé avec `crossorigin="use-credentials"` (sinon Caddy refuse sans cookie du portail), icônes `icon-192/512.png`, `icon-maskable-512.png`, `apple-touch-icon.png`, `favicon.svg` ; balises `apple-mobile-web-app-*` dans `src/app.html`. Icônes PNG redessinées depuis le favicon (fond rose plein, note noire) |
 

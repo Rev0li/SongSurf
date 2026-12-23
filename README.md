@@ -80,6 +80,7 @@ Guide: [`docs/DEPLOY.md`](docs/DEPLOY.md) (full setup, `make deploy-nas`, Synolo
 
 `chrome-extension/` — Manifest V3, works on Chrome and Firefox.
 
+0. Members: use the « Installer l'extension » button on SongSurf's Ajouter page (download + tutorial). From source:
 1. Load it unpacked (`chrome://extensions` → Developer mode → *Load unpacked*).
 2. Open the extension options and set your SongSurf URL.
 3. On music.youtube.com: a queue button appears on song/album/playlist pages; on artist pages, batch-queue the whole *Albums* shelf (artist + album names scraped from the page).

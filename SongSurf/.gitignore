@@ -63,6 +63,8 @@ desktop.ini
 frontend/.svelte-kit/
 frontend/build/
 frontend/node_modules/
+# Fabriqué par scripts/build_extension.py (make)
+frontend/static/extension/
 
 # ============================================
 # Notes / analysis files

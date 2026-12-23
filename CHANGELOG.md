@@ -2,6 +2,11 @@
 
 Version du serveur et du site. L'extension Chrome a son propre numéro (`chrome-extension/manifest.json`).
 
+## 1.1.0 — 2026-12-23
+
+- Bouton « Installer l'extension » sur la page Ajouter (ordinateur) : tutoriel et téléchargement.
+- SongSurf prévient quand une nouvelle version de l'extension existe (à partir de l'extension 1.6.0).
+
 ## 1.0.0 — 2026-12-23
 
 Première version : SongSurf et le portail forment un seul site.

@@ -13,6 +13,7 @@
 	import RecoverSheet from './RecoverSheet.svelte';
 	import ToolSheet from './ToolSheet.svelte';
 	import HistorySheet from './HistorySheet.svelte';
+	import ExtensionSheet from './ExtensionSheet.svelte';
 
 	const KINDS = {
 		menu: MenuSheet,
@@ -23,6 +24,7 @@
 		recover: RecoverSheet,
 		tool: ToolSheet,
 		history: HistorySheet,
+		extension: ExtensionSheet,
 	};
 
 	let lastState;
