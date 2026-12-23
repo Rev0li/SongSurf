@@ -1,80 +1,63 @@
 <script>
-	// Barre du haut : retour au portail, logo, thème, compte. Sur grand écran, elle porte
-	// aussi les onglets (sur mobile ils sont en bas, voir TabBar).
-	import { page } from '$app/state';
+	// Barre commune du site (SSF-21) : le même modèle que dans le portail, tiré de la
+	// vitrine MyCss (.rv-nav, .rv-seg, .rv-menu). Toute retouche du style se fait dans
+	// MyCss ; toute retouche du contenu, dans les deux applications (rev0auth :
+	// lib/AppNav.svelte). Les onglets de SongSurf sont dessous (Tabs) ou en bas (TabBar).
 	import { user, theme } from '#lib/stores.js';
-	import { openSheet } from '#lib/ui/sheets.js';
 	import Icon from '../ui/Icon.svelte';
-	import { tabInk } from '#lib/ui/motion.js';
 
-	let initial = $derived(($user?.pseudo ?? $user?.sub ?? '?').trim().charAt(0).toUpperCase() || '?');
-	let onLibrary = $derived(page.url.pathname.startsWith('/library'));
+	let open = $state(false);
+	let imageFailed = $state(false);
+	let account = $state(null);
+
+	let pseudo = $derived(($user?.pseudo ?? $user?.sub ?? '').trim());
 	let dark = $derived($theme === 'dark');
+	// Espace membre du portail ; /logout y redirige aussi (ancre comprise) tant que
+	// l'identité n'est pas chargée. Le portail répond aux ancres du menu.
+	let home = $derived($user?.home_url || '/logout');
+	let avatar = $derived(URL.canParse($user?.home_url) && pseudo ? new URL(`/members/avatar/${encodeURIComponent(pseudo)}`, $user.home_url).href : null);
+
+	// Vers le portail (autre adresse) : la page s'efface avant que le navigateur
+	// change de site, l'autre côté apparaît en fondu (app.css).
+	function leave(e) {
+		if (e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+		if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+		e.preventDefault();
+		const { href } = e.currentTarget;
+		document.documentElement.classList.add('page-leaving');
+		setTimeout(() => { location.href = href; }, 180);
+	}
 </script>
 
-<header class="topbar">
-	<div class="left">
-		<a class="home" href="/logout" title="Retour au portail">
-			<Icon name="back" size={16} /><span class="home-label">Mon espace</span>
-		</a>
-		<nav class="top-tabs" aria-label="Navigation" use:tabInk={{ selector: '[aria-current="page"]', key: onLibrary }}>
-			<span class="ink" aria-hidden="true"></span>
-			<a class="rv-nav-link" href="/" aria-current={onLibrary ? undefined : 'page'}><Icon name="plus" size={18} />Ajouter</a>
-			<a class="rv-nav-link" href="/library" aria-current={onLibrary ? 'page' : undefined}><Icon name="music" size={18} />Ma musique</a>
-		</nav>
-	</div>
-	<a class="logo" href="/" aria-label="SongSurf, accueil">SongSurf</a>
-	<div class="right">
-		<!-- Thème clair / sombre : même place que dans rev0auth (futur en-tête commun) -->
-		<button class="rv-icon-btn theme" type="button" onclick={() => theme.set(dark ? 'light' : 'dark')}
+<!-- Retour arrière depuis le cache du navigateur : la page revient telle qu'on l'a quittée (effacée) -->
+<svelte:window
+	onpageshow={(e) => { if (e.persisted) document.documentElement.classList.remove('page-leaving'); }}
+	onclick={(e) => { if (open && !account?.contains(e.target)) open = false; }}
+	onkeydown={(e) => { if (e.key === 'Escape') open = false; }}
+/>
+
+<header class="rv-nav">
+	<a class="rv-brand" href={home} onclick={leave}>rev0li</a>
+	<nav class="rv-seg" aria-label="Applications">
+		<a href={home} onclick={leave}>Mon espace</a>
+		<a href="/" aria-current="page">SongSurf</a>
+	</nav>
+	<div class="rv-nav-end" bind:this={account}>
+		<button class="rv-icon-btn" type="button" onclick={() => theme.set(dark ? 'light' : 'dark')}
 			aria-label={dark ? 'Passer en thème clair' : 'Passer en thème sombre'} title={dark ? 'Thème clair' : 'Thème sombre'}>
 			<Icon name={dark ? 'sun' : 'moon'} size={20} />
 		</button>
-		<button class="rv-avatar avatar" type="button" onclick={() => openSheet('account')} aria-label="Mon compte ({$user?.pseudo ?? 'inconnu'})">
-			{initial}
-			{#if $user?.role === 'admin'}<span class="badge-admin">ADMIN</span>{/if}
+		<button class="rv-avatar" type="button" aria-label="Mon compte ({pseudo || 'inconnu'})" aria-expanded={open} onclick={() => { open = !open; }}>
+			{#if avatar && !imageFailed}<img src={avatar} alt="" onerror={() => { imageFailed = true; }} />{:else}{pseudo.charAt(0).toUpperCase() || '?'}{/if}
 		</button>
+		<div class="rv-menu" hidden={!open}>
+			<a href="{home}#compte" onclick={leave}>Mon compte</a>
+			{#if $user?.role === 'admin'}<a href="{home}#console" onclick={leave}>Console</a>{/if}
+			<a class="danger" href="{home}#deconnexion" onclick={leave}>Déconnexion</a>
+		</div>
 	</div>
 </header>
 
 <style>
-	.topbar {
-		position: sticky; top: 0; z-index: 100; height: var(--topbar-h);
-		display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: var(--s2);
-		padding: 0 var(--s4); background: color-mix(in srgb, var(--rv-bg) 92%, transparent);
-		backdrop-filter: blur(10px); border-bottom: 1px solid var(--rv-line);
-	}
-	.left { justify-self: start; display: flex; align-items: center; gap: var(--s4); min-width: 0; }
-	.home {
-		display: inline-flex; align-items: center; gap: 2px;
-		font-size: 13px; color: var(--rv-muted); text-decoration: none; padding: 6px 4px; white-space: nowrap;
-	}
-	.home:hover { color: var(--rv-ink); }
-	.logo { font-family: var(--font-logo); font-size: clamp(22px, 7vw, 28px); line-height: 1; letter-spacing: .5px; white-space: nowrap; color: var(--rv-ink); text-decoration: none; }
-	.top-tabs { display: none; }
-	.right { justify-self: end; display: flex; align-items: center; gap: var(--s1); }
-	/* Avatar : .rv-avatar de MyCss (cercle bordé d'encre), lettre au centre ; overflow visible pour le badge */
-	.avatar { overflow: visible; display: grid; place-items: center; cursor: pointer; color: var(--rv-ink); font: inherit; font-weight: 700; padding: 0; }
-	.badge-admin {
-		position: absolute; right: -6px; bottom: -4px; font-size: 9px; font-weight: 700; line-height: 1;
-		background: var(--rv-ink); color: var(--rv-bg); border-radius: 6px; padding: 2px 4px;
-	}
-	/* Très petits écrans (320 px) : la flèche seule, pour laisser le titre au centre. */
-	@media (max-width: 359px) { .home-label { display: none; } }
-	@media (min-width: 900px) {
-		.logo { font-size: 34px; }
-		.top-tabs { display: flex; gap: var(--s1); }
-		.top-tabs { gap: var(--s3); }
-		/* .rv-nav-link de MyCss ; la page courante garde le soulignement turquoise */
-		.top-tabs a { gap: 6px; color: var(--rv-muted); }
-		.top-tabs a[aria-current='page'] { color: var(--rv-turq-ink); }
-		/* Soulignement de la page courante : un seul trait (.ink) qui glisse d'un onglet à l'autre (lib/ui/motion.js) */
-		.top-tabs { position: relative; }
-		.top-tabs a[aria-current='page'], .top-tabs a[aria-current='page']:hover { border-bottom-color: transparent; }
-		.ink { position: absolute; left: 0; top: 0; pointer-events: none; border-bottom: var(--rv-line-w) solid var(--rv-turq-ink); }
-		.ink:global([data-ready]) { transition: transform .45s cubic-bezier(.3, .7, .2, 1), width .45s cubic-bezier(.3, .7, .2, 1); }
-	}
-	@media (min-width: 900px) and (prefers-reduced-motion: reduce) {
-		.ink:global([data-ready]) { transition: none; }
-	}
+	.rv-icon-btn { color: var(--rv-ink); }
 </style>

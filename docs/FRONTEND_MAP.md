@@ -34,7 +34,8 @@ Stack : Svelte 5.63 (runes), SvelteKit 3.7, Vite 8.4, adapter-static, Node 22 (i
 
 | Élément | Rôle |
 |---|---|
-| Barre du haut | « ‹ Mon espace » (`/logout` : retour au portail, les téléchargements continuent), logo, rond du compte (thème, retour au portail) ; porte les onglets sur ordinateur |
+| Barre commune (`TopBar`) | La même que dans le portail : Mon espace / SongSurf, thème, avatar et menu du compte (Mon compte, Console pour l'admin, Déconnexion : liens vers le portail) |
+| Logo et onglets (`Tabs`) | Ordinateur seulement, sous la barre : Ajouter / Ma musique |
 | Onglets du bas | Ajouter / Ma musique ; « Ma musique » touché depuis une sous-page ramène à l'accueil |
 | Mini-barre | L'ajout en cours : un album = « Titre 4 sur 12 » + sa barre (ne recule jamais), « +N ajouts » s'il y en a d'autres ; ou « en attente, ton tour dans N titres » ; visible partout sauf sur Ajouter ; un appui ouvre Ajouter |
 | Toasts, fenêtre de confirmation | Inchangés (l'avertissement d'inactivité a disparu avec le Watcher, SSF-16) |

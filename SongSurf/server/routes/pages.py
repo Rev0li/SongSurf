@@ -84,7 +84,8 @@ def static_assets(filename):
 @auth_required
 def api_me():
     user = get_current_user()
-    return jsonify({**user, 'pseudo': _user_pseudo(user)})
+    # home_url : espace membre du portail (liens et avatar de la barre commune)
+    return jsonify({**user, 'pseudo': _user_pseudo(user), 'home_url': config.REVAUTH_HOME_URL})
 
 
 # ── Health ─────────────────────────────────────────────────────────────────────

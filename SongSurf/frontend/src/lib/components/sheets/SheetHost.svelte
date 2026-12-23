@@ -5,7 +5,6 @@
 	import { get } from 'svelte/store';
 	import { page } from '$app/state';
 	import { sheet, closeSheet } from '#lib/ui/sheets.js';
-	import AccountSheet from './AccountSheet.svelte';
 	import MenuSheet from './MenuSheet.svelte';
 	import TrackEditSheet from './TrackEditSheet.svelte';
 	import AlbumEditSheet from './AlbumEditSheet.svelte';
@@ -16,7 +15,6 @@
 	import HistorySheet from './HistorySheet.svelte';
 
 	const KINDS = {
-		account: AccountSheet,
 		menu: MenuSheet,
 		editTrack: TrackEditSheet,
 		editAlbum: AlbumEditSheet,

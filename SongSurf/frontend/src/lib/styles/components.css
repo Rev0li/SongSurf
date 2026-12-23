@@ -47,15 +47,9 @@
   color: var(--rv-ink);
 }
 
-/* ── Boutons : .rv-pill de MyCss (SSF-07) ────────────────────────────────────
-   .rv-pill (contour) · .gel (action principale, une par écran) · .solid · .big viennent
-   de MyCss. Compléments propres à l'appli : .sm, .block, .danger, et le texte centré
-   (une pilule étirée par une grille ou en pleine largeur garde son libellé au milieu). */
-.rv-pill { justify-content: center; white-space: nowrap; }
-.rv-pill.sm { min-height: 36px; padding: 0 14px; gap: var(--s2); font-size: 14px; }
-.rv-pill.block { display: flex; width: 100%; }
-.rv-pill.danger { background: var(--rv-danger); border-color: var(--rv-danger); color: var(--rv-on-accent); }
-.rv-pill.danger:hover { background: color-mix(in oklab, var(--rv-danger) 86%, var(--rv-ink)); }
+/* ── Boutons : .rv-pill de MyCss ─ contour · .gel (action principale, une par écran)
+   · .solid · .danger · .sm · .big · .block ─────────────────────────────────── */
+.rv-pill { white-space: nowrap; }
 .rv-icon-btn { flex: none; color: var(--rv-muted); }
 .rv-icon-btn:hover { color: var(--rv-ink); }
 
@@ -138,7 +132,6 @@
 /* ── Responsive (sm < 480px) ─────────────────────────────────────────────── */
 /* Au doigt : cibles de 44 px */
 @media (max-width: 480px) {
-  .rv-pill.sm { min-height: 44px; }
 }
 
 /* ── Touches rétro (.rv-key de MyCss) : choix et onglets — SSF-07 ──

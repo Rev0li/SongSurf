@@ -135,7 +135,7 @@ Mobile first, music-app style (SSF-13): two tabs « Ajouter » (`/`) and « Ma m
 ```
 frontend/src/
   routes/
-    +layout.svelte         theme, /api/status polling, shell (top bar, tabs, mini bar, sheets)
+    +layout.svelte         theme, /api/status polling, shell (shared bar, tabs, mini bar, sheets)
     +page.svelte           Ajouter: paste a link, check the card, follow downloads
     library/+page.svelte   Ma musique: home / ?artist= / ?album= (stack navigation)
     metadata/+page.svelte  old address → redirects to /library
