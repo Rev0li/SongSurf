@@ -10,3 +10,5 @@ services:
       # Bibliothèque admin = musique Jellyfin, montée sur le dossier de l'UUID admin
       # (clé de stockage SSF-03). ADMIN_UID est dans .env.
       - /volume1/media/music:/data/music/${ADMIN_UID:?ADMIN_UID is required (UUID du compte admin du portail)}
+      # Vidéos YouTube de l'admin : bibliothèque Jellyfin « Vidéos personnelles »
+      - /volume1/media/youtube:/data/videos

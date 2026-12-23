@@ -40,6 +40,7 @@ if _SERVER_DIR == Path('/app'):
     BASE_MUSIC_DIR = Path('/data/music')
     TEMP_DIR       = Path('/data/temp')
     LOG_DIR        = Path('/app/logs')
+    _videos_dflt   = Path('/data/videos')
     _cookies_dflt  = Path('/data/cookies')
     _state_dflt    = Path('/data/state')
 else:
@@ -47,6 +48,7 @@ else:
     BASE_MUSIC_DIR = _base / 'music'
     TEMP_DIR       = _base / 'temp'
     LOG_DIR        = _base / 'logs'
+    _videos_dflt   = _base / 'data' / 'videos'
     _cookies_dflt  = _base / 'data' / 'cookies'
     _state_dflt    = _base / 'data' / 'state'
 
@@ -54,10 +56,13 @@ else:
 # membre (qui supprime la bibliothèque) ne les emporte pas.
 COOKIES_DIR = Path(os.environ.get('YTDLP_COOKIES_DIR') or _cookies_dflt)
 
+# Vidéos YouTube de l'admin, rangées par chaîne : un seul dossier, hors bibliothèques musicales.
+VIDEO_DIR = Path(os.environ.get('SONGSURF_VIDEO_DIR') or _videos_dflt)
+
 # État persistant (file, quotas, exports ZIP) — SQLite, survit aux redémarrages (SSF-03).
 STATE_DIR = Path(os.environ.get('SONGSURF_STATE_DIR') or _state_dflt)
 
-for _d in [BASE_MUSIC_DIR, TEMP_DIR, LOG_DIR, COOKIES_DIR, STATE_DIR]:
+for _d in [BASE_MUSIC_DIR, TEMP_DIR, LOG_DIR, COOKIES_DIR, STATE_DIR, VIDEO_DIR]:
     _d.mkdir(parents=True, exist_ok=True)
 
 # Push d'événements d'activité vers rev0auth (no-op si AUTH_EVENTS_URL absent)

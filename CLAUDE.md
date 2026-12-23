@@ -61,7 +61,7 @@ There are no login forms, password auth, guest sessions or JWT anymore (`?token=
 - `DEV_MODE`: same layout, under `/data/music/dev-user-local/`.
 - Member ZIP export (`/api/prepare-zip` → 202, built in a background thread; frontend polls `/api/zip-status`; then `/api/download-zip`) **deletes the exported songs after streaming** — by design (temporary libraries); songs added after the ZIP was built are kept — but **only if the whole file was sent** (SSF-14): an interrupted download (network, locked phone, closed tab) keeps the library and the ready ZIP, recoverable with « Récupérer le ZIP ». ZIP export is **disabled for the admin library** (SSF-10): button hidden, both endpoints return 403 `zip_disabled`. `_zip_forbidden()` checks the role *and* the target folder (music root, any mount point — `_is_mount_point()` also reads `/proc/self/mountinfo` because `os.path.ismount` misses same-disk bind mounts), and the post-stream cleanup re-checks it before `rmtree`.
 - Persistent state (`server/state_store.py`, SQLite `/data/state/songsurf.db`, volume `./data/state`): download queue, round-robin pointer, per-user daily counters, ZIP export state, download history (500 entries per user). Survives restarts.
-- MP3 only. Playlist flat-folder mode and MP4 support were removed (2026-06).
+- MP3, or for the admin only a whole YouTube video in MP4 (`metadata.video` = its id): one shared folder `config.VIDEO_DIR` (`/data/videos`, on the NAS `/volume1/media/youtube`), outside the music libraries, read by Jellyfin. Never shown in SongSurf's library.
 
 ## Backend modules
 
@@ -74,6 +74,7 @@ There are no login forms, password auth, guest sessions or JWT anymore (`?token=
 | `server/downloader.py` | yt-dlp wrapper: metadata extraction (single + playlist/album), MP3 download to temp, progress tracking, artist list normalization |
 | `server/state_store.py` | `StateStore` (SQLite): persistent queue with round-robin `claim_next`/`finish`, daily counters, ZIP export state; `round_robin_order()` pure helper |
 | `server/core/playlists.py` | `Playlists/<name>/<name>.m3u8`: call `refresh_playlist(folder)` after any change to an album folder (no-op outside `Playlists/`) |
+| `server/core/videos.py` | `VideoOrganizer`: `<VIDEO_DIR>/<Channel>/<Title>.mp4` + `.jpg`; same interface as `MusicOrganizer` for the worker |
 | `server/organizer.py` | File placement `Artist/Album/Title.mp3` (playlist: `Playlists/<name>/001 - Title.mp3`), ID3 tags via Mutagen, featuring detection, album covers (`cover.jpg` + embedded APIC) |
 | `shared/events_client.py` | Activity-event push to rev0auth (stdlib-only, copied next to `app.py` in the image): `emit()` fire-and-forget thread, JSONL spool in `logs/events-pending-<source>.jsonl` on failure, replay thread every 5 min |
 

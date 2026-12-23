@@ -5,14 +5,15 @@ import time
 
 from flask import Blueprint, jsonify, request
 
-from auth.provider import auth_required, get_current_user, is_identified, unauthenticated_response
+from auth.provider import (admin_only_response, auth_required, get_current_user, is_admin,
+                           is_identified, unauthenticated_response)
 from core import queue
 from core.config import logger
 from core.progress import _song_clock, _song_percent
 from core.queue import (_cancel_job, _collection_items, downloader, download_status, queue_lock,
                         _last_completed_by_user, _last_error_by_user,
                         _daily_left, _daily_limit_for, _duration, _enqueue_checked,
-                        _is_valid_youtube_url, _job_owner, _today)
+                        _is_valid_youtube_url, _job_owner, _today, _video_id)
 from core.storage import _cookies_missing_response, _user_cookies_file, _user_key, _user_pseudo
 
 download_bp = Blueprint('download', __name__)
@@ -144,6 +145,11 @@ def start_download():
             return jsonify({'success': False, 'error': 'URL manquante'}), 400
         if not _is_valid_youtube_url(url):
             return jsonify({'success': False, 'error': 'URL invalide.'}), 400
+        video = bool(data.get('video'))   # avec l'image : admin seulement (place, Jellyfin)
+        if video and not is_admin(user):
+            return admin_only_response()
+        if video and not _video_id(url):
+            return jsonify({'success': False, 'error': "Ce lien n'est pas celui d'une vidéo."}), 400
         if (resp := _cookies_missing_response(user)) is not None:
             return resp
         # Le serveur draine la file, indépendamment de la page : le titre est empilé
@@ -158,6 +164,9 @@ def start_download():
             'year':         data.get('year',   ''),
             'track_number': data.get('track_number', ''),
         }
+        if video:   # artist = la chaîne
+            metadata = {'artist': metadata['artist'], 'title': metadata['title'], 'album': '',
+                        'video': _video_id(url)}
         refused = _enqueue_checked(user, [{'url': url, 'metadata': metadata,
                                            'duration': _duration(data.get('duration')),
                                            **_job_owner(user)}])

@@ -18,7 +18,7 @@ logger = logging.getLogger('songsurf')
 
 # ── URL validation ─────────────────────────────────────────────────────────────
 
-_ALLOWED_YT_DOMAINS = ('youtube.com', 'music.youtube.com', 'www.youtube.com', 'youtu.be')
+_ALLOWED_YT_DOMAINS = ('youtube.com', 'music.youtube.com', 'm.youtube.com', 'youtu.be')
 
 
 def _is_valid_youtube_url(url: str) -> bool:
@@ -38,6 +38,12 @@ def _is_valid_youtube_url(url: str) -> bool:
     if re.search(r'[<>\'";{}\\`]', url):
         return False
     return True
+
+
+def _video_id(url: str) -> str | None:
+    """Identifiant de la vidéo (watch?v=, youtu.be/, /shorts/, /live/), sinon None."""
+    m = re.search(r'(?:[?&]v=|youtu\.be/|/(?:shorts|live)/)([\w-]{11})(?![\w-])', url or '')
+    return m.group(1) if m else None
 
 
 # ── Downloader (global, uses config.TEMP_DIR for staging) ────────────────────────────

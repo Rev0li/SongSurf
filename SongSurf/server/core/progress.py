@@ -65,6 +65,8 @@ def _song_percent(phase: str, raw_pct: float, elapsed: float, expected: float) -
     """
     if phase == 'completed':
         return 100.0
+    if phase == 'video':   # longue à télécharger, presque rien ensuite : avancement réel
+        return round(max(0.0, min(100.0, raw_pct)) * 0.9, 1)
     ratio = elapsed / expected if expected > 0 else 0.0
     estimate = 90.0 * ratio if ratio <= 1 else 90.0 + 9.0 * (1 - math.exp(-1.5 * (ratio - 1)))
     floor, ceiling = _PHASE_BOUNDS.get(phase, (0.0, 45.0))

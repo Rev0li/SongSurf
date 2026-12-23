@@ -76,6 +76,12 @@ scp .env .secrets <user>@<nas>:/volume1/docker/songsurf/
 
 ---
 
+### Vidéos YouTube (admin)
+
+`docker-compose.nas.yml` monte `/volume1/media/youtube` : le créer avant le premier déploiement qui le contient (`mkdir -p /volume1/media/youtube`), avec le même propriétaire que les autres dossiers médias, sinon Docker le crée au nom de root.
+
+Dans Jellyfin, ajouter une fois une bibliothèque de type **Vidéos personnelles** sur ce dossier, et choisir quels comptes la voient (Tableau de bord → Utilisateurs → Accès).
+
 ## 3. Générer les secrets
 
 Ne jamais mettre de secrets dans `docker-compose.yml`. Utiliser le générateur interactif :

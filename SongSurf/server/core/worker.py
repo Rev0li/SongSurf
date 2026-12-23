@@ -12,7 +12,7 @@ from pathlib import Path
 
 from genre_lookup import lookup_genres
 from organizer import MusicOrganizer
-from core import queue
+from core import config, queue
 from core.config import activity_logger, dl_logger
 from core.playlists import refresh_playlist
 from core.progress import _song_clock, _expected_song_seconds, _learn_song_timing
@@ -20,6 +20,7 @@ from core.queue import (downloader, download_status, queue_lock, _queue_wakeup,
                         _last_completed_by_user, _last_error_by_user,
                         _start_or_extend_batch, _today)
 from core.storage import _user_cookies_file, _user_music_dir, COOKIES_MISSING_MSG
+from core.videos import VideoOrganizer
 
 import events_client
 
@@ -64,6 +65,8 @@ def _friendly_download_error(msg: str) -> str:
                 "cookies YouTube via l'extension Chrome, puis relance le téléchargement.")
     if re.search(r'video (?:is )?(?:unavailable|not available)', msg or '', re.IGNORECASE):
         return "Cette vidéo n'est pas disponible sur YouTube."
+    if 'HTTP Error 403' in (msg or ''):
+        return 'YouTube a interrompu le téléchargement. Réessaie dans quelques minutes.'
     # « ERROR: [youtube] abc: raison » → « raison »
     return re.sub(r'^ERROR:\s*(?:\[[^\]]+\]\s*(?:[\w-]+:\s*)?)?', '', msg or '')
 
@@ -120,14 +123,17 @@ def _process_song(item):
     logger.info(f"🎵 {metadata['artist']} - {metadata['title']} [{user_pseudo or user_key[:8]}]")
 
     try:
-        music_dir = _user_music_dir(owner)
-        org       = MusicOrganizer(music_dir)
+        video = bool(metadata.get('video'))
+        if video and owner['role'] != 'admin':
+            raise Exception("Les vidéos sont réservées à l'administrateur.")
+        org = VideoOrganizer(config.VIDEO_DIR) if video else MusicOrganizer(_user_music_dir(owner))
 
         # Court-circuit doublon : si le titre est déjà en bibliothèque,
         # on ne télécharge même pas (économie de bande passante / quota).
         if org.target_exists(metadata):
             logger.info(f"⏭️ Doublon ignoré (pas de download): {metadata.get('artist')} - {metadata.get('title')}")
-            org_result = {'success': True, 'skipped': True, 'final_path': ''}
+            org_result = {'success': True, 'skipped': True, 'final_path':
+                          str(org.compute_target(metadata).relative_to(config.VIDEO_DIR)) if video else ''}
         else:
             # Cookies supprimés entre la mise en file et le téléchargement.
             if not cookies_file.is_file():
@@ -138,7 +144,7 @@ def _process_song(item):
                 raise Exception(result.get('error', 'Erreur inconnue'))
 
             # Genre iTunes (admin uniquement) — échec silencieux, jamais bloquant.
-            if item.get('user_role') == 'admin' and not metadata.get('genres'):
+            if item.get('user_role') == 'admin' and not video and not metadata.get('genres'):
                 metadata['genres'] = lookup_genres(
                     metadata.get('artist', ''),
                     metadata.get('title', ''),
@@ -153,7 +159,8 @@ def _process_song(item):
             if not org_result['success']:
                 raise Exception(org_result.get('error', 'Erreur organisation'))
             try:
-                _learn_song_timing(time.monotonic() - _song_clock['started'], item.get('duration'))
+                if not video:
+                    _learn_song_timing(time.monotonic() - _song_clock['started'], item.get('duration'))
             except Exception as e:  # jamais bloquant
                 logger.warning(f"⚠️ Estimation de durée non mise à jour : {e}")
 
@@ -204,6 +211,8 @@ def _process_song(item):
                 _batch_progress_after_song()
             logger.info(f"✋ Arrêté par l'utilisateur : {prefix}")
             return
+        if (metadata or {}).get('video'):   # des centaines de Mo : rien ne reste après un échec
+            _remove_temp_files(metadata)
         err_msg  = str(e)
         friendly = _friendly_download_error(err_msg)
         if _is_cookie_error(err_msg):
@@ -271,8 +280,9 @@ def queue_worker():
 
 # ── Arrêt propre ───────────────────────────────────────────────────────────────
 
-# Fichiers intermédiaires yt-dlp/ffmpeg laissés par un arrêt brutal (jamais un MP3 fini).
-_TEMP_LEFTOVER_PATTERNS = ('*.part', '*.ytdl', '*.temp.*', '*.part-Frag*')
+# Fichiers intermédiaires yt-dlp/ffmpeg laissés par un arrêt brutal (jamais un MP3 fini)
+# et vidéos, trop lourdes pour être gardées : elles seront retéléchargées.
+_TEMP_LEFTOVER_PATTERNS = ('*.part', '*.ytdl', '*.temp.*', '*.part-Frag*', 'video-*')
 
 
 def _cleanup_temp_leftovers() -> None:
