@@ -12,6 +12,7 @@
 	import Toast from '#lib/components/Toast.svelte';
 	import ConfirmModal from '#lib/components/ConfirmModal.svelte';
 	import TopBar from '#lib/components/shell/TopBar.svelte';
+	import Tabs from '#lib/components/shell/Tabs.svelte';
 	import TabBar from '#lib/components/shell/TabBar.svelte';
 	import MiniBar from '#lib/components/shell/MiniBar.svelte';
 	import SheetHost from '#lib/components/sheets/SheetHost.svelte';
@@ -50,21 +51,23 @@
 	}
 
 	onMount(async () => {
-		// Theme: read from localStorage, apply to <html> and keep in sync
-		const saved = localStorage.getItem('theme') ?? 'light';
-		theme.set(saved);
+		// Thème : posé par app.html avant le rendu, partagé avec le portail par cookie
+		theme.set(document.documentElement.dataset.theme);
 		const applyTheme = (t) => {
 			// data-theme : lu par les tokens MyCss (SSF-07)
 			document.documentElement.dataset.theme = t === 'dark' ? 'dark' : 'light';
 			document.querySelector('meta[name="theme-color"]')?.setAttribute('content', t === 'dark' ? '#121113' : '#EEECE8');
 		};
 		unsubTheme = theme.subscribe((t) => {
-			localStorage.setItem('theme', t);
 			const html = document.documentElement;
-			const changed = html.dataset.theme && html.dataset.theme !== (t === 'dark' ? 'dark' : 'light');
+			// Pas de changement = pas d'écriture : tant que rien n'est choisi, on suit le système
+			if (html.dataset.theme === t) return;
+			// Cookie sur le domaine du portail : les sous-domaines ne partagent pas localStorage
+			const shared = location.protocol === 'https:' ? `; Domain=${location.hostname.replace(/^songsurf\./, '')}; Secure` : '';
+			document.cookie = `rv_theme=${t}; Path=/; Max-Age=31536000; SameSite=Lax${shared}`;
 			// Clair ⇄ sombre : fondu enchaîné de toute la page (app.css, .vt-theme)
 			// au lieu d'une bascule sèche des couleurs.
-			if (!changed || !document.startViewTransition || matchMedia('(prefers-reduced-motion: reduce)').matches) {
+			if (!document.startViewTransition || matchMedia('(prefers-reduced-motion: reduce)').matches) {
 				applyTheme(t);
 				return;
 			}
@@ -84,6 +87,12 @@
 		pollInterval = setInterval(pollStatus, 1500);
 	});
 
+	// Changé entre-temps dans le portail ou un autre onglet
+	function syncTheme() {
+		const saved = document.cookie.match(/(?:^|; )rv_theme=(dark|light)/)?.[1];
+		if (saved) theme.set(saved);
+	}
+
 	onDestroy(() => {
 		clearInterval(pollInterval);
 		clearTimeout(libraryRefresh);
@@ -95,10 +104,14 @@
 	<link rel="preload" href="/fonts/jgs_font-webfont.woff2" as="font" type="font/woff2" crossorigin="anonymous" />
 </svelte:head>
 
+<svelte:window onpageshow={syncTheme} />
+<svelte:document onvisibilitychange={syncTheme} />
+
 <Toast />
 <ConfirmModal />
 
 <TopBar />
+<Tabs />
 <main class="shell-main">
 	{#key section}<div in:fadeIn>{@render children?.()}</div>{/key}
 </main>

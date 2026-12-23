@@ -1,6 +1,6 @@
 import { writable, derived } from 'svelte/store';
 
-export const user = writable(null); // { sub, uid, role, pseudo }
+export const user = writable(null); // { sub, uid, role, pseudo, home_url }
 
 export const downloadStatus = writable({
 	in_progress: false,
@@ -27,7 +27,7 @@ export const workerBusyByOther = derived(
 	($s) => (!!$s.in_progress || ($s.queue_size ?? 0) > 0 || !!$s.batch_active) && !$s.is_mine
 );
 
-// Theme: 'light' | 'dark' — initialized in +layout.svelte onMount from localStorage
+// Theme: 'light' | 'dark' — partagé avec le portail (cookie rv_theme), voir +layout.svelte
 export const theme = writable('light');
 
 // ── Toasts ────────────────────────────────────────────────────────────────────

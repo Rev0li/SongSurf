@@ -187,7 +187,7 @@
 @keyframes vt-fade-out { to   { opacity: 0; } }
 @keyframes vt-fade-in  { from { opacity: 0; } }
 /* Barres fixes (en-tête, onglets, mini-barre) : hors du fondu, elles ne bougent pas. */
-.topbar  { view-transition-name: ssf-topbar; }
+.rv-nav  { view-transition-name: ssf-topbar; z-index: 100; }
 .tabbar  { view-transition-name: ssf-tabbar; }
 .minibar { view-transition-name: ssf-minibar; }
 ::view-transition-group(ssf-topbar), ::view-transition-group(ssf-tabbar), ::view-transition-group(ssf-minibar),
@@ -198,6 +198,14 @@
    Une seule image pour toute la page (les barres ne sont pas mises à part) :
    le nouveau thème apparaît en fondu par-dessus l'ancien, qui reste en place,
    pour éviter le passage par un écran à moitié transparent. */
-html.vt-theme .topbar, html.vt-theme .tabbar, html.vt-theme .minibar { view-transition-name: none; }
+html.vt-theme .rv-nav, html.vt-theme .tabbar, html.vt-theme .minibar { view-transition-name: none; }
 html.vt-theme::view-transition-old(root) { animation: none; }
 html.vt-theme::view-transition-new(root) { animation: 600ms cubic-bezier(.4, 0, .2, 1) both vt-fade-in; }
+
+/* ── D'une application à l'autre (portail ↔ SongSurf, SSF-21) ──────────────
+   Autre adresse, donc pas de transition native : la page s'efface au départ
+   (html.page-leaving, posé par TopBar) et le contenu apparaît en fondu à
+   l'arrivée (fadeIn du contenu). La barre, identique, ne bouge pas. */
+@media (prefers-reduced-motion: no-preference) {
+  html.page-leaving :is(.app-head, .shell-main, .minibar, .tabbar) { opacity: 0; transition: opacity .18s ease-in; }
+}

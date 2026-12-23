@@ -463,6 +463,14 @@ def test_me_returns_pseudo(flask_setup):
     assert r.get_json()['pseudo'] == 'admin-xyz'
 
 
+def test_me_returns_portal_address(flask_setup, monkeypatch):
+    # Barre commune (SSF-21) : liens du menu et avatar pointent vers le portail
+    from core import config
+    monkeypatch.setattr(config, 'REVAUTH_HOME_URL', 'https://portail.example/home/friend')
+    c, *_ = flask_setup
+    assert c.get('/api/me', headers=auth_headers()).get_json()['home_url'] == 'https://portail.example/home/friend'
+
+
 def test_album_status_counts_missing_tags(flask_setup):
     from mutagen.id3 import ID3, TCON, TDRC
     c, music, *_ = flask_setup
