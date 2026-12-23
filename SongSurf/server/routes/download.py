@@ -9,10 +9,10 @@ from auth.provider import auth_required, get_current_user, is_identified, unauth
 from core import queue
 from core.config import logger
 from core.progress import _song_clock, _song_percent
-from core.queue import (downloader, download_status, queue_lock, QUEUE_FULL_MSG,
+from core.queue import (downloader, download_status, queue_lock,
                         _last_completed_by_user, _last_error_by_user,
-                        _daily_limit_for, _daily_limit_response, _duration, _enqueue_job,
-                        _is_valid_youtube_url, _job_owner, _queue_full, _today)
+                        _daily_left, _daily_limit_for, _duration, _enqueue_checked,
+                        _is_valid_youtube_url, _job_owner, _today)
 from core.storage import _cookies_missing_response, _user_cookies_file, _user_key, _user_pseudo
 
 download_bp = Blueprint('download', __name__)
@@ -53,6 +53,7 @@ def get_status():
             status['batch_percent'] = float(current_pct)
     status['daily_count'] = queue.store.daily_count(my_key, _today())
     status['daily_limit'] = _daily_limit_for(current_user)
+    status['daily_left']  = _daily_left(current_user)   # titres en file déduits ; None = illimité
     with queue_lock:
         status['last_completed'] = _last_completed_by_user.get(my_key)
         status['last_error']     = _last_error_by_user.get(my_key)
@@ -144,11 +145,7 @@ def start_download():
         if (resp := _cookies_missing_response(user)) is not None:
             return resp
         # Le serveur draine la file, indépendamment de la page : le titre est empilé
-        # comme un job d'une piste. 429 si l'utilisateur a trop de jobs en attente.
-        if _queue_full(user):
-            return jsonify({'success': False, 'error': QUEUE_FULL_MSG}), 429
-        if (resp := _daily_limit_response(user)) is not None:
-            return resp
+        # comme un job d'une piste. 429 si la file ou le quota du jour est plein.
 
         metadata = {
             'artist':       data.get('artist', 'Unknown Artist'),
@@ -159,8 +156,11 @@ def start_download():
             'year':         data.get('year',   ''),
             'track_number': data.get('track_number', ''),
         }
-        _enqueue_job(user, [{'url': url, 'metadata': metadata, 'duration': _duration(data.get('duration')),
-                             **_job_owner(user)}])
+        refused = _enqueue_checked(user, [{'url': url, 'metadata': metadata,
+                                           'duration': _duration(data.get('duration')),
+                                           **_job_owner(user)}])
+        if refused:
+            return jsonify(refused), 429
         logger.info(f"➕ Queue: {metadata['artist']} - {metadata['title']} [{_user_pseudo(user)}]")
         return jsonify({'success': True, 'queue_size': queue.store.pending_count()})
     except Exception as e:
@@ -182,10 +182,6 @@ def download_playlist():
         # L'album entier est empilé comme un seul job, ses titres dans l'ordre ; le
         # worker alterne avec les titres des autres membres (round-robin) et continue
         # même si on quitte la page.
-        if _queue_full(user):
-            return jsonify({'success': False, 'error': QUEUE_FULL_MSG}), 429
-        if (resp := _daily_limit_response(user)) is not None:
-            return resp
 
         items = [{
             'url':         song['url'],
@@ -203,8 +199,9 @@ def download_playlist():
             **_job_owner(user),
         } for song in songs]
 
-        added = _enqueue_job(user, items)
-        return jsonify({'success': True, 'added': added, 'total': len(songs),
+        if refused := _enqueue_checked(user, items):   # quota : tout l'album ou rien
+            return jsonify(refused), 429
+        return jsonify({'success': True, 'added': len(items), 'total': len(songs),
                         'queue_size': queue.store.pending_count()})
     except Exception as e:
         return jsonify({'success': False, 'error': str(e)}), 500

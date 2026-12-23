@@ -1413,3 +1413,80 @@ def test_png_upload_replaces_existing_jpg(flask_setup, route, folder, name, view
     assert ok.status_code == 200
     shown = Image.open(io.BytesIO(c.get(f'/api/library/{view}?folder_path={folder}', headers=h).data))
     assert shown.format == 'JPEG' and shown.convert('RGB').getpixel((4, 4))[2] > 200
+
+
+# ── Quota : refus avant l'ajout ───────────────────────────────────────────────
+
+def test_quota_refuses_the_whole_album_and_counts_queued_songs(flask_setup):
+    c, _, _, app_mod = flask_setup
+    _drain_queue(app_mod)
+    h, uid = auth_headers(sub='q-album'), uid_for('q-album')
+    give_cookies(app_mod, uid)
+
+    def album(n, headers=h):
+        songs = [{'url': f'https://www.youtube.com/watch?v={i}', 'title': f't{i}'} for i in range(n)]
+        return c.post('/api/download-playlist', headers=headers,
+                      json={'playlist_metadata': {'title': 'Alb', 'artist': 'Art', 'songs': songs}})
+    try:
+        with patch.object(core_config, 'DAILY_DOWNLOAD_LIMIT', 5):
+            core_queue.store.daily_increment(uid, core_queue._today())
+            r = album(6)
+            assert r.status_code == 429 and r.get_json()['code'] == 'daily_limit'
+            assert '6 demandés' in r.get_json()['error'] and 'reste 4' in r.get_json()['error']
+            assert core_queue.store.queued_songs(uid) == 0       # rien d'ajouté à moitié
+            assert album(3).status_code == 200
+            assert c.get('/api/status', headers=h).get_json()['daily_left'] == 1
+            assert album(2).status_code == 429                   # les 3 en attente comptent
+            assert album(1).status_code == 200
+            give_cookies(app_mod, ADMIN_DIR)
+            assert album(20, admin_headers()).status_code == 200
+            assert c.get('/api/status', headers=admin_headers()).get_json()['daily_left'] is None
+    finally:
+        _drain_queue(app_mod)
+
+
+# ── Extension : l'échec de l'analyse est visible ──────────────────────────────
+
+def _wait_request(c, headers, rid):
+    import time
+    for _ in range(200):
+        res = c.get(f'/api/queue-direct/status?ids={rid}', headers=headers).get_json()['requests'][rid]
+        if res['status'] != 'analyzing':
+            return res
+        time.sleep(0.02)
+    raise AssertionError('analyse jamais terminée')
+
+
+@pytest.mark.parametrize('extracted, limit, expected', [
+    ({'success': False, 'error': 'ERROR: [youtube] abc: Video unavailable'}, 50, 'Video unavailable'),
+    ({'success': True, 'songs': []}, 50, 'Aucun titre'),
+    ({'success': True, 'songs': [{'url': 'u', 'title': str(i)} for i in range(4)]}, 3, '4 demandés'),
+    ({'success': True, 'songs': [{'url': 'u', 'title': 'ok'}]}, 50, None),
+])
+def test_queue_direct_reports_its_result(flask_setup, extracted, limit, expected):
+    c, _, _, app_mod = flask_setup
+    _drain_queue(app_mod)
+    h, uid = auth_headers(sub='ext-err'), uid_for('ext-err')
+    give_cookies(app_mod, uid)
+    core_queue._last_error_by_user.pop(uid, None)
+    try:
+        with patch.object(core_config, 'DAILY_DOWNLOAD_LIMIT', limit), \
+             patch.object(core_queue.downloader, 'extract_playlist_metadata', return_value=extracted):
+            r = c.post('/api/queue-direct', headers=h, json={
+                'url': 'https://music.youtube.com/browse/MPREb_x', 'album': 'Mon album'})
+            rid = r.get_json()['request_id']
+            res = _wait_request(c, h, rid)
+        shown = c.get('/api/status', headers=h).get_json()['last_error']
+        if expected is None:
+            assert res['status'] == 'queued' and shown is None
+            assert core_queue.store.queued_songs(uid) == 1
+        else:
+            assert res['status'] == 'error' and expected in res['error'] and 'ERROR' not in res['error']
+            assert shown['error'] == res['error'] and shown['metadata']['title'] == 'Mon album'
+            assert core_queue.store.queued_songs(uid) == 0
+        # Un autre membre ne voit pas ce résultat
+        other = c.get(f'/api/queue-direct/status?ids={rid}', headers=auth_headers(sub='ext-other')).get_json()
+        assert 'redémarrage' in other['requests'][rid]['error']
+    finally:
+        core_queue._last_error_by_user.pop(uid, None)
+        _drain_queue(app_mod)

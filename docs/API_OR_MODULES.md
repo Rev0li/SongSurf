@@ -25,7 +25,7 @@ Reference generated from the current code (`server/app.py`, `server/auth/`, `ser
   "queue_size": 2,
   "current_percent": 47.5,
   "batch_active": true, "batch_total": 12, "batch_done": 4, "batch_percent": 38.5,
-  "daily_count": 7, "daily_limit": 50,
+  "daily_count": 7, "daily_limit": 50, "daily_left": 43,
   "is_mine": true,
   "worker": { "songs_before_mine": null, "owner": null, "current": null },
   "pending": [ { "artist": "…", "title": "…", "album": "…" } ],
@@ -34,7 +34,7 @@ Reference generated from the current code (`server/app.py`, `server/auth/`, `ser
   "cookies_present": true, "cookies_age_days": 0.4
 }
 ```
-`last_completed` / `last_error` / `cookies_*` / `daily_*` / `pending` are the **caller's own**; `daily_limit` is `0` (unlimited) for the admin. `current_download` is `null` when the worker is busy with another member's song (`is_mine: false`); `worker` then says who uses it: `songs_before_mine` = songs that start before the caller's next one (current song included, `null` if the caller has nothing queued); `owner` (pseudo) and `current` (`{artist, title}`) are filled **for the admin only**.
+`last_completed` / `last_error` / `cookies_*` / `daily_*` / `pending` are the **caller's own**; `daily_limit` is `0` (unlimited) for the admin; `daily_left` already deducts the caller's queued songs (`null` = unlimited). `current_download` is `null` when the worker is busy with another member's song (`is_mine: false`); `worker` then says who uses it: `songs_before_mine` = songs that start before the caller's next one (current song included, `null` if the caller has nothing queued); `owner` (pseudo) and `current` (`{artist, title}`) are filled **for the admin only**.
 `queue_size` = songs queued but not started, all users.
 `current_percent` (SSF-13) = estimated progress of the song in progress (0-100, never goes back): yt-dlp only reports the download, which is fast, and FFmpeg reports nothing, so the server estimates from the elapsed time against the real duration of previous songs (moving averages `song_rate` = processing seconds per audio second, `song_secs` = per song, kept in the SQLite `meta` table). The real phase bounds the estimate (downloading ≤ 45 %, converting 30-92 %, organizing 90-99 %). Queue items carry the song `duration` (seconds, 0 if unknown) for this.
 `jobs` (SSF-13) = the caller's jobs still queued (an album = one job): `remaining` includes the song in progress, done = `total - remaining`; the UI shows one progress line per album. `batch_*` is global (all users) and no longer used by the UI.
@@ -45,7 +45,7 @@ Phases: `downloading` (0–50 weighted) → `converting` (55) → `organizing` (
 | Endpoint | Method | Description |
 |---|---|---|
 | `/api/extract` | POST | `{url}` → metadata. Single song: flattened fields + `is_playlist: false`. Album/playlist: `{type, title, artist, year, thumbnail_url, thumbnail_candidates, songs[], total_songs, total_duration, is_playlist: true}` |
-| `/api/download` | POST | Queue one song (= a one-song job). Body: `{url, title, artist, album, year, track_number, album_artist, artists[]}`. 429 only if the caller already has `MAX_PENDING_JOBS` (100) jobs queued or reached their daily limit (`code: 'daily_limit'`, members only) — several downloads can be queued at once |
+| `/api/download` | POST | Queue one song (= a one-song job). Body: `{url, title, artist, album, year, track_number, album_artist, artists[]}`. 429 only if the caller already has `MAX_PENDING_JOBS` (100) jobs queued (`code: 'queue_full'`) or if the request exceeds what is left of their daily limit (`code: 'daily_limit'`, members only; queued songs count, an album is accepted whole or refused whole) — several downloads can be queued at once |
 | `/api/download-playlist` | POST | Queue a whole album as one job. Body: `{playlist_metadata: {title, artist, year, songs[]}}` — each song keeps its own `artists` and `track_number`; album-level artist becomes `TPE2`. Returns `{added, total, queue_size}` (`queue_size` = songs queued but not yet started) |
 
 Songs in playlist extraction carry: `{title, artist, artists[], url, id, duration, track_number}`.
@@ -97,7 +97,8 @@ Songs in playlist extraction carry: `{title, artist, artists[], url, id, duratio
 
 | Endpoint | Method | Description |
 |---|---|---|
-| `/api/queue-direct` | POST | `{url, artist?, album?, title?, year?}` → fire-and-forget: spawns a thread that extracts metadata then enqueues server-side (`_queue_direct_async`). Returns immediately; downloads even with no SongSurf tab open. Same 429 rules as `/api/download` (queue full, daily limit) |
+| `/api/queue-direct` | POST | `{url, artist?, album?, title?, year?}` → fire-and-forget: spawns a thread that extracts metadata then enqueues server-side (`_queue_direct_async`). Returns immediately; downloads even with no SongSurf tab open. Same 429 rules as `/api/download` (queue full, daily limit). Returns a `request_id` |
+| `/api/queue-direct/status` | GET | `?ids=a,b` → `{requests: {a: {status: 'analyzing' \| 'queued' \| 'error', error}}}` — outcome of the caller's requests, polled by the extension to show failures. In memory: an unknown id (restart) is reported as `error` |
 | `/api/preview` | POST | `{url}` → lightweight metadata (no side-effect) for the extension's confirmation UI |
 | `/api/cookies/update` | POST | `{cookies}` (Netscape format, validated) → written to `/data/cookies/<uid>.txt` (chmod 600) → `{success, count, pseudo}` |
 

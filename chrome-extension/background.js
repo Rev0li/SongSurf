@@ -141,7 +141,7 @@ async function syncCookiesBeforeQueue() {
   await getCookiesAndSend();
 }
 
-async function queueUrl(url, meta = {}) {
+async function queueUrl(url, meta = {}, tabId) {
   await loadConfig();
   if (!songSurfUrl)
     return { success: false, error: 'URL SongSurf non configurée. Ouvre les options.' };
@@ -154,11 +154,45 @@ async function queueUrl(url, meta = {}) {
     if (data._noConfig) return { success: false, error: 'URL SongSurf non configurée.' };
     const issue = issueError(data._issue);
     if (issue) return issue;
-    if (data.success) { setStatus('online'); return { success: true, label: data.label, type: data.type }; }
+    if (data.success) {
+      setStatus('online');
+      if (data.request_id) followRequests([data.request_id], tabId);
+      return { success: true, label: data.label, type: data.type };
+    }
     return { success: false, error: data.error || `Erreur ${data._status}` };
   } catch {
     return offlineError();
   }
+}
+
+// L'analyse d'un lien se termine après la réponse du serveur : on demande le résultat,
+// puis l'onglet d'origine affiche les échecs. Les requêtes gardent le service worker éveillé.
+const FOLLOW_EVERY_MS = 2000;
+const FOLLOW_MAX_MS   = 10 * 60 * 1000;
+
+async function followRequests(ids, tabId) {
+  if (!ids.length || tabId === undefined) return;
+  const errors = [];
+  let waiting  = ids;
+  const until  = Date.now() + FOLLOW_MAX_MS;
+  while (waiting.length && Date.now() < until) {
+    await new Promise((r) => setTimeout(r, FOLLOW_EVERY_MS));
+    let results;
+    try {
+      const r = await fetch(`${songSurfUrl}/api/queue-direct/status?ids=${waiting.join(',')}`, {
+        credentials: 'include',
+        headers:     { 'Accept': 'application/json' },
+        signal:      AbortSignal.timeout(8000),
+      });
+      if (r.status === 404) return;            // serveur plus ancien que l'extension
+      results = (await r.json()).requests;
+    } catch { continue; }                      // coupure passagère : on réessaie
+    if (!results) continue;
+    for (const id of waiting) if (results[id]?.status === 'error') errors.push(results[id].error);
+    waiting = waiting.filter((id) => results[id]?.status === 'analyzing');
+  }
+  if (errors.length)
+    chrome.tabs.sendMessage(tabId, { type: 'QUEUE_ERRORS', errors, total: ids.length }).catch(() => {});
 }
 
 async function getCookiesAndSend() {
@@ -216,12 +250,13 @@ async function getCookiesAndSend() {
   }
 }
 
-async function queueBatch(items) {
+async function queueBatch(items, tabId) {
   await loadConfig();
   if (!songSurfUrl)
     return { success: false, error: 'URL SongSurf non configurée. Ouvre les options.' };
   await syncCookiesBeforeQueue();
-  let added = 0, failed = 0;
+  let added = 0, failed = 0, error = '';
+  const ids = [];
   for (const item of items) {
     // Accept both plain URL strings and {url, artist, album} objects
     const body = typeof item === 'string'
@@ -230,31 +265,34 @@ async function queueBatch(items) {
     try {
       const data = await apiPost('/api/queue-direct', body, 10000);
       const issue = issueError(data._issue);
-      if (issue)
+      if (issue) {
+        followRequests(ids, tabId);
         return { ...issue, success: added > 0, added, failed: failed + (items.length - added - failed) };
-      if (data.success) added++;
-      else failed++;
+      }
+      if (data.success) { added++; if (data.request_id) ids.push(data.request_id); }
+      else { failed++; error = error || data.error || `Erreur ${data._status}`; }
     } catch {
       failed++;
     }
   }
   if (added > 0) setStatus('online');
-  return { success: added > 0, added, failed };
+  followRequests(ids, tabId);
+  return { success: added > 0, added, failed, error };
 }
 
 // ── Message handler (from content.js and popup) ───────────────────────────────
 
-chrome.runtime.onMessage.addListener((msg, _sender, sendResponse) => {
+chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
   if (msg.type === 'PREVIEW_URL') {
     previewUrl(msg.url).then(sendResponse);
     return true;
   }
   if (msg.type === 'QUEUE_URL') {
-    queueUrl(msg.url, msg.meta || {}).then(sendResponse);
+    queueUrl(msg.url, msg.meta || {}, sender.tab?.id).then(sendResponse);
     return true;
   }
   if (msg.type === 'QUEUE_BATCH') {
-    queueBatch(msg.items || msg.urls || []).then(sendResponse);
+    queueBatch(msg.items || msg.urls || [], sender.tab?.id).then(sendResponse);
     return true;
   }
   if (msg.type === 'SYNC_COOKIES') {

@@ -1,15 +1,21 @@
 """
 Routes de l'extension Chrome : cookies YouTube, aperçu, ajout direct à la file.
 """
+import re
+import secrets
 import threading
+from collections import OrderedDict
+from datetime import datetime
 
 from flask import Blueprint, jsonify, request
 
 from auth.provider import auth_required, get_current_user
 from core.config import logger
-from core.queue import (downloader, QUEUE_FULL_MSG, _daily_limit_response, _duration, _enqueue_job,
-                        _is_valid_youtube_url, _job_owner, _queue_full)
-from core.storage import _cookies_missing_response, _user_cookies_file, _user_pseudo
+from core.queue import (downloader, QUEUE_FULL_MSG, _daily_limit_response, _duration, _enqueue_checked,
+                        _is_valid_youtube_url, _job_owner, _last_error_by_user, _queue_full,
+                        queue_lock)
+from core.storage import _cookies_missing_response, _user_cookies_file, _user_key, _user_pseudo
+from core.worker import _friendly_download_error
 
 extension_bp = Blueprint('extension', __name__)
 
@@ -137,14 +143,48 @@ def preview_metadata():
         return jsonify({'success': False, 'error': str(e)}), 500
 
 
-def _queue_direct_async(url: str, url_mode: str, user: dict, override: dict | None = None):
-    """Daemon thread — attend un créneau d'extraction, puis extrait et enqueue."""
+# Suivi des ajouts : l'extension demande le résultat, l'analyse se terminant après
+# la réponse HTTP. En mémoire : un redémarrage interrompt aussi les analyses.
+MAX_TRACKED_REQUESTS = 500                   # par utilisateur
+_requests_lock   = threading.Lock()
+_requests_by_user: dict = {}                 # user_key → {id: {status, error}}
+REQUEST_LOST_MSG = "Ajout interrompu par un redémarrage de SongSurf : relance-le."
+
+
+def _track_request(user: dict, request_id: str, status: str, error: str = '') -> None:
+    with _requests_lock:
+        mine = _requests_by_user.setdefault(_user_key(user), OrderedDict())
+        mine[request_id] = {'status': status, 'error': error}
+        while len(mine) > MAX_TRACKED_REQUESTS:
+            mine.popitem(last=False)
+
+
+def _clean_error(msg: str) -> str:
+    """« ERROR: [youtube] abc: Video unavailable » → « Video unavailable »."""
+    return re.sub(r'^ERROR:\s*(?:\[[^\]]+\]\s*(?:[\w-]+:\s*)?)?', '', _friendly_download_error(str(msg)))
+
+
+def _queue_direct_async(url: str, url_mode: str, user: dict, override: dict | None = None,
+                        request_id: str | None = None):
+    """Daemon thread — attend un créneau d'extraction, extrait, enqueue, note le résultat."""
     with _extract_slots:
-        _queue_direct_extract(url, url_mode, user, override)
+        error = _queue_direct_extract(url, url_mode, user, override)
+    if error:
+        logger.warning(f"⚠️ queue-direct ({url_mode}) refusé : {error}")
+        meta = override or {}
+        with queue_lock:   # visible aussi sur le site, dans « En cours »
+            _last_error_by_user[_user_key(user)] = {
+                'error': error, 'timestamp': datetime.now().isoformat(),
+                'metadata': {'artist': meta.get('artist', ''), 'album': meta.get('album', ''),
+                             'title': meta.get('title') or meta.get('album') or "Ajout depuis l'extension"},
+            }
+    if request_id:
+        _track_request(user, request_id, 'error' if error else 'queued', error or '')
 
 
-def _queue_direct_extract(url: str, url_mode: str, user: dict, override: dict | None = None):
-    """Extrait les métadonnées (sauf si override fourni) puis enqueue."""
+def _queue_direct_extract(url: str, url_mode: str, user: dict, override: dict | None = None) -> str | None:
+    """Extrait les métadonnées (sauf si override fourni) puis enqueue.
+    Retourne le message d'erreur, ou None si c'est ajouté."""
     cookiefile = str(_user_cookies_file(user))
     try:
         if url_mode == 'song':
@@ -159,8 +199,7 @@ def _queue_direct_extract(url: str, url_mode: str, user: dict, override: dict | 
             else:
                 result = downloader.extract_metadata(url, cookiefile=cookiefile)
                 if not result.get('success'):
-                    logger.warning(f"⚠️ queue-direct extract failed: {result.get('error')}")
-                    return
+                    return _clean_error(result.get('error') or 'Analyse impossible')
                 meta = result.get('metadata', {})
                 duration = meta.get('duration')
                 metadata = {
@@ -173,19 +212,19 @@ def _queue_direct_extract(url: str, url_mode: str, user: dict, override: dict | 
                     'year':         meta.get('year', ''),
                     'track_number': meta.get('track_number', ''),
                 }
-            if _queue_full(user):
-                logger.warning("⚠️ queue-direct (song): file pleine")
-                return
-            _enqueue_job(user, [{'url': url, 'metadata': metadata,
-                                 'duration': _duration(duration),
-                                 **_job_owner(user)}])
+            refused = _enqueue_checked(user, [{'url': url, 'metadata': metadata,
+                                               'duration': _duration(duration),
+                                               **_job_owner(user)}])
+            if refused:
+                return refused['error']
             logger.info(f"📥 queue-direct (song): {metadata['artist']} — {metadata['title']}")
         else:
             result = downloader.extract_playlist_metadata(url, cookiefile=cookiefile)
             if not result.get('success'):
-                logger.warning(f"⚠️ queue-direct playlist extract failed: {result.get('error')}")
-                return
+                return _clean_error(result.get('error') or 'Analyse impossible')
             songs       = result.get('songs', [])
+            if not songs:
+                return 'Aucun titre trouvé dans ce lien.'
             album_name  = (override or {}).get('album')  or result.get('title', 'Unknown Album')
             artist_name = (override or {}).get('artist') or result.get('artist', 'Unknown Artist')
             items = [{
@@ -203,13 +242,13 @@ def _queue_direct_extract(url: str, url_mode: str, user: dict, override: dict | 
                 'duration':    _duration(song.get('duration')),
                 **_job_owner(user),
             } for song in songs]
-            if _queue_full(user):
-                logger.warning("⚠️ queue-direct (album): file pleine")
-                return
-            added = _enqueue_job(user, items)
-            logger.info(f"📥 queue-direct ({url_mode}): {added} titres — {album_name} / {artist_name}")
+            if refused := _enqueue_checked(user, items):
+                return refused['error']
+            logger.info(f"📥 queue-direct ({url_mode}): {len(items)} titres — {album_name} / {artist_name}")
     except Exception as e:
         logger.error(f"❌ queue-direct async: {e}")
+        return _clean_error(e)
+    return None
 
 
 @extension_bp.route('/api/queue-direct', methods=['POST'])
@@ -243,14 +282,29 @@ def queue_direct():
             'title':  (data.get('title')  or '').strip(),
             'year':   (data.get('year')   or '').strip(),
         }
+        request_id = secrets.token_hex(8)
+        _track_request(user, request_id, 'analyzing')
         threading.Thread(
             target=_queue_direct_async,
-            args=(url, url_mode, user, override),
+            args=(url, url_mode, user, override, request_id),
             daemon=True,
         ).start()
 
         labels = {'song': 'chanson', 'album': 'album', 'playlist': 'playlist'}
-        return jsonify({'success': True, 'type': url_mode, 'label': labels.get(url_mode, url_mode)})
+        return jsonify({'success': True, 'type': url_mode, 'label': labels.get(url_mode, url_mode),
+                        'request_id': request_id})
     except Exception as e:
         logger.error(f"❌ /api/queue-direct: {e}")
         return jsonify({'success': False, 'error': str(e)}), 500
+
+
+@extension_bp.route('/api/queue-direct/status')
+@auth_required
+def queue_direct_status():
+    """Résultat des ajouts de l'appelant : ?ids=a,b → {a: {status, error}, …}.
+    status = analyzing | queued | error."""
+    ids = [i for i in (request.args.get('ids') or '').split(',') if i][:MAX_TRACKED_REQUESTS]
+    with _requests_lock:
+        mine = dict(_requests_by_user.get(_user_key(get_current_user()), {}))
+    lost = {'status': 'error', 'error': REQUEST_LOST_MSG}
+    return jsonify({'success': True, 'requests': {i: mine.get(i, lost) for i in ids}})

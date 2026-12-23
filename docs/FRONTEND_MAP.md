@@ -48,7 +48,7 @@ Stack : Svelte 5.57 (runes), SvelteKit 2.70, Vite 5.4, adapter-static, Node 22 (
 | Bouton « Coller le lien copié » : lit le presse-papiers (autorisation demandée la 1re fois) ; refus → explique l'appui long | — |
 | Fiche : pochette, titre / album, artiste, année ; « Corriger les infos avant d'ajouter » replié (titre, artiste, album, année) ; aperçu des titres d'un album | — |
 | Ajouter | `download`, `download-playlist` |
-| Ajouts restants aujourd'hui (membres) | `status` (`daily_count`, `daily_limit`) |
+| Ajouts restants aujourd'hui (membres) | `status` (`daily_limit`, `daily_left`) |
 | « En cours » : une ligne par ajout — un album = une seule ligne « 3 / 12 titres » avec le titre en cours et une barre qui avance titre après titre (estimation au temps du serveur, transition linéaire de 1,4 s ≈ intervalle du polling) —, échecs regroupés par album (Réessayer / Tout réessayer avec l'URL renvoyée par le serveur, Retirer), terminés de la session regroupés par album, affichés une fois l'album fini (Voir → page de l'album), « Effacer les terminés » | `status` (`jobs`, `current_percent`, `current_download`, `pending`, `last_completed`, `last_error.url`) ; historique gardé en `sessionStorage` (`ssf.dl.history`) |
 | « Comment faire ? » quand rien n'est en cours | — |
 
@@ -81,4 +81,4 @@ Stack : Svelte 5.57 (runes), SvelteKit 2.70, Vite 5.4, adapter-static, Node 22 (
 ## 4. Routes utilisées par le frontend
 
 `me`, `status`, `extract`, `download`, `download-playlist`, `prepare-zip`, `zip-status`, `download-zip`, `library`, `library/todo`, `library/move`, `move-folder`, `delete-folder`, `delete-song`, `folder-cover`, `artist-picture`, `song-meta`, `song-meta/save`, `album-cover/upload`, `artist-cover/upload`, `album-tracks`, `album-status` (suggestion de genre, outil genre), `album-tags/save`, `renumber-album`, `set-artist-genre`, `audit/artist`, `audit/apply`.
-Extension : `cookies/update`, `preview`, `queue-direct`. rev0auth : `admin/dl-logs`.
+Extension : `cookies/update`, `preview`, `queue-direct`, `queue-direct/status`. rev0auth : `admin/dl-logs`.
