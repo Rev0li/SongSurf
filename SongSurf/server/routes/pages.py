@@ -85,11 +85,12 @@ def static_assets(filename):
 def api_me():
     user = get_current_user()
     # home_url : espace membre du portail (liens et avatar de la barre commune)
-    return jsonify({**user, 'pseudo': _user_pseudo(user), 'home_url': config.REVAUTH_HOME_URL})
+    return jsonify({**user, 'pseudo': _user_pseudo(user), 'home_url': config.REVAUTH_HOME_URL,
+                    'version': config.VERSION})
 
 
 # ── Health ─────────────────────────────────────────────────────────────────────
 
 @pages_bp.route('/ping')
 def ping():
-    return jsonify({'status': 'ok', 'timestamp': datetime.now().isoformat()})
+    return jsonify({'status': 'ok', 'version': config.VERSION, 'timestamp': datetime.now().isoformat()})

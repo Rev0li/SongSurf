@@ -25,6 +25,7 @@
 .psub { margin: calc(var(--s3) * -1) 0 0; color: var(--rv-muted); font-size: 14px; }
 .sec-title { margin: 0; font-size: 18px; font-weight: 700; display: flex; align-items: center; gap: var(--s2); }
 .count-pill { font-size: 12px; font-weight: 600; background: var(--bg-4); border-radius: var(--r-full); padding: 1px 8px; color: var(--rv-muted); }
+.version { margin-top: var(--s6); text-align: center; }
 .why { margin: 0; font-size: 13px; color: var(--rv-muted); line-height: 1.45; }
 .ico { width: 20px; height: 20px; flex: none; }
 .ico-16 { width: 16px; height: 16px; }

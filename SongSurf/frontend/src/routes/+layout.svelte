@@ -114,6 +114,7 @@
 <Tabs />
 <main class="shell-main">
 	{#key section}<div in:fadeIn>{@render children?.()}</div>{/key}
+	{#if $user?.version}<footer class="why version">SongSurf {$user.version}</footer>{/if}
 </main>
 <MiniBar />
 <TabBar />

@@ -23,7 +23,7 @@ rev0auth ──JWT──► SongSurf           SongSurf propre, auth = un       
 - Les **deux micro-services** sont **Auth + SongSurf** : deux services indépendants, réunis sous un même portail avec une UI commune.
 - La V1 ne change **pas** l'architecture de déploiement : on nettoie, on sécurise, on découpe le code.
 - Mais la V1 prépare le détachement : l'authentification est isolée derrière une interface unique, pour que « brancher SongSurf sur autre chose que rev0auth » devienne un changement local, pas une réécriture.
-- Le portail unifié est **hors V1** (étape 8, à cadrer plus tard).
+- ~~Le portail unifié est hors V1.~~ **Décidé le 2026-12-23** : la V1 sort au moment où SongSurf et rev0auth sont réunis **visuellement**. Deux applications séparées, une seule barre, un seul thème, un seul style (MyCss) : SSF-21 et AUTH-33.
 
 ## Workflow
 
@@ -155,11 +155,11 @@ Refonte graphique **par adaptation** (pas de refonte de zéro) : SongSurf adopte
 Audit : M6.
 
 **Questions**
-1. Numéro : `1.0.0` commun au serveur, au frontend et à l'extension ⭐ ?
-2. Où afficher la version : `/ping` + pied de page ⭐ ?
-3. Tag git `v1.0.0` + `CHANGELOG.md` ⭐ ?
+1. Numéro : `1.0.0` commun au serveur et au frontend ; l'extension garde le sien (déjà en 1.5.1, on ne recule pas un numéro).
+2. Version affichée par `/ping` et en pied de page.
+3. `CHANGELOG.md`, puis tag `v1.0.0` une fois la version vérifiée en ligne.
 
-**Fini quand** : V1 déployée sur le NAS, extension en 1.0.0, tag posé.
+**Fini quand** : V1 déployée sur le NAS, tag posé.
 
 ---
 
@@ -181,7 +181,7 @@ Audit : M6.
 Pas de code ici, seulement les questions à trancher le moment venu :
 
 1. ~~Que sont les deux micro-services ?~~ → **Auth + SongSurf** (décidé le 2026-10-15).
-2. **Le site unifié** : un portail (shell) qui intègre chaque service sous son chemin (`/songsurf`, `/auth`…) avec un header commun ? Ou un seul frontend SvelteKit qui appelle les APIs des services ?
+2. ~~Le site unifié~~ → deux applications séparées, même barre et même style (décidé le 2026-12-23, SSF-21).
 3. **L'auth** : rev0auth reste-t-il le fournisseur central, ou un standard (OIDC) pour que SongSurf fonctionne aussi seul, sans rev0auth ?
-4. **Le Watcher** (démarrage à la demande) : il reste propre à SongSurf, ou devient une passerelle commune à tous les services ?
+4. ~~Le Watcher~~ → retiré (SSF-16).
 5. Les fonctionnalités F1 à F6 de l'audit : on les fait avant ou après ce découpage ?
