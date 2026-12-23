@@ -21,7 +21,7 @@ import events_client  # noqa: E402
 
 # Version de l'application (serveur + site), affichée en bas de page et par /ping.
 # La même dans frontend/package.json (test_version) ; l'extension a la sienne.
-VERSION               = '1.1.0'
+VERSION               = '1.1.1'
 DEV_MODE              = os.getenv('DEV_MODE', 'false').lower() == 'true'
 # Preuve envoyée par Caddy dans X-Proxy-Token (porte du portail). Vide = verrouillé.
 SONGSURF_PROXY_SECRET = os.getenv('SONGSURF_PROXY_SECRET', '')
