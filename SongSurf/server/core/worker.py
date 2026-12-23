@@ -64,6 +64,24 @@ def _is_gone(msg: str) -> bool:
     return bool(re.search(r'video (?:is )?(?:unavailable|not available)', m)) and 'try again' not in m
 
 
+def _retry_plan(item: dict, error: str, cookies_file) -> tuple:
+    """(message, données de relance ou None) après un échec. Rien n'est jamais relancé tout
+    seul : on prépare la meilleure relance, l'utilisateur choisit « Réessayer » ou « Annuler »."""
+    message = _friendly_download_error(error)
+    plan    = {'kind': 'song', **{k: item.get(k) for k in ('url', 'metadata', 'duration', 'hls')}}
+    video   = item['metadata'].get('video')
+    if _is_gone(error):
+        other = None if video else downloader.find_replacement(
+            item['url'], item['metadata'], _duration(item.get('duration')), cookiefile=str(cookies_file))
+        if not other:
+            return message, None
+        return ("Retiré de YouTube, mais l'artiste a une autre version, de même durée. "
+                "Réessayer la téléchargera."), {**plan, 'url': other}
+    if 'HTTP Error 403' in error and not video and not item.get('hls'):
+        return f'{message} Réessayer passera par un autre chemin.', {**plan, 'hls': True}
+    return message, plan
+
+
 def _friendly_download_error(msg: str) -> str:
     """Traduit les erreurs yt-dlp obscures en message actionnable pour l'utilisateur."""
     if _is_cookie_error(msg):
@@ -72,7 +90,7 @@ def _friendly_download_error(msg: str) -> str:
     if _is_gone(msg):
         return "Ce titre n'est plus disponible sur YouTube."
     if 'HTTP Error 403' in (msg or ''):
-        return 'YouTube a interrompu le téléchargement. Réessaie dans quelques minutes.'
+        return 'YouTube a refusé le téléchargement.'
     # « ERROR: [youtube] abc: raison » → « raison »
     return re.sub(r'^ERROR:\s*(?:\[[^\]]+\]\s*(?:[\w-]+:\s*)?)?', '', msg or '')
 
@@ -144,14 +162,8 @@ def _process_song(item):
             # Cookies supprimés entre la mise en file et le téléchargement.
             if not cookies_file.is_file():
                 raise Exception(COOKIES_MISSING_MSG)
-            result = downloader.download(url, metadata, cookiefile=str(cookies_file), cancelled=cancelled)
-
-            if not result['success'] and not video and _is_gone(result.get('error')):
-                other = downloader.find_replacement(url, metadata, _duration(item.get('duration')),
-                                                    cookiefile=str(cookies_file))
-                if other and not cancelled():
-                    logger.info(f"🔁 Titre retiré de YouTube, autre version : {other}")
-                    result = downloader.download(other, metadata, cookiefile=str(cookies_file), cancelled=cancelled)
+            result = downloader.download(url, metadata, cookiefile=str(cookies_file), cancelled=cancelled,
+                                         hls=bool(item.get('hls')))
 
             if not result['success']:
                 raise Exception(result.get('error', 'Erreur inconnue'))
@@ -227,7 +239,7 @@ def _process_song(item):
         if (metadata or {}).get('video'):   # des centaines de Mo : rien ne reste après un échec
             _remove_temp_files(metadata)
         err_msg  = str(e)
-        friendly = _friendly_download_error(err_msg)
+        friendly, retry = _retry_plan(item, err_msg, cookies_file)
         if _is_cookie_error(err_msg):
             logger.warning(f"🍪 Échec lié aux cookies/âge — {_cookies_diagnostic(cookies_file)}")
         logger.error(f"❌ {err_msg}")
@@ -239,8 +251,7 @@ def _process_song(item):
                 'timestamp': datetime.now().isoformat(),
             }
             _batch_progress_after_song()
-        queue.store.history_add(user_key, 'error', metadata, error=friendly, retry=None if _is_gone(err_msg) else {
-            'kind': 'song', 'url': url, 'metadata': metadata, 'duration': item.get('duration')})
+        queue.store.history_add(user_key, 'error', metadata, error=friendly, retry=retry)
         events_client.emit(
             'download_failed',
             pseudo=user_pseudo or user_key[:8],

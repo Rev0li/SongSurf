@@ -57,7 +57,8 @@ def history_retry():
     retried = 0
     for songs in albums.values():
         refused = _enqueue_checked(user, [{'url': r['url'], 'metadata': r['metadata'],
-                                           'duration': _duration(r.get('duration')), **_job_owner(user)}
+                                           'duration': _duration(r.get('duration')), 'hls': bool(r.get('hls')),
+                                           **_job_owner(user)}
                                           for _, r in songs])
         if refused:
             return jsonify({**refused, 'retried': retried}), 429

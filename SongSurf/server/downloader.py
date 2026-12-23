@@ -10,7 +10,6 @@ FONCTIONNALITÉ:
   - Gestion des erreurs robuste
 """
 
-import glob
 import yt_dlp
 from pathlib import Path
 import os
@@ -34,7 +33,7 @@ _extract_slots = threading.BoundedSemaphore(MAX_CONCURRENT_EXTRACTIONS)
 
 AUDIO_FORMAT = 'bestaudio[ext=webm]/bestaudio[ext=m4a]/bestaudio[ext=mp4]/bestaudio/best'
 # YouTube refuse parfois le fichier direct (erreur 403) mais pas le flux HLS du même titre.
-AUDIO_FORMAT_AFTER_403 = f'bestaudio[protocol^=m3u8]/{AUDIO_FORMAT}'
+AUDIO_FORMAT_HLS = f'bestaudio[protocol^=m3u8]/{AUDIO_FORMAT}'
 
 # Ajout en vidéo : 1080p au plus, H.264 + AAC de préférence (lus partout sans conversion par
 # Jellyfin), chapitres et description gardés dans le MP4, miniature en .jpg à côté.
@@ -176,7 +175,7 @@ class YouTubeDownloader:
         with yt_dlp.YoutubeDL(ydl_opts) as ydl:
             ydl.extract_info(url, download=True)
 
-    def download(self, url, metadata, cookiefile=None, cancelled=None):
+    def download(self, url, metadata, cookiefile=None, cancelled=None, hls=False):
         """
         Télécharge une vidéo YouTube en MP3, ou en MP4 si metadata['video'] (son identifiant).
 
@@ -184,6 +183,7 @@ class YouTubeDownloader:
             url (str): URL YouTube ou YouTube Music
             metadata (dict): {artist, album, title, year}
             cancelled (callable): vrai → le téléchargement s'interrompt
+            hls (bool): son par le flux HLS, après un refus du fichier direct (403)
 
         Returns:
             dict: {success, file_path, error}
@@ -222,16 +222,9 @@ class YouTubeDownloader:
             # Sous verrou : évite deux yt-dlp concurrents sur le même outtmpl.
             with self._temp_lock:
                 if not downloaded_file.exists():
-                    args = {'progress_hook': hook, 'cookiefile': cookiefile, 'video': video}
-                    try:
-                        self._download_to_temp(url, temp_filename, **args)
-                    except yt_dlp.utils.DownloadError as e:
-                        if video or 'HTTP Error 403' not in str(e):
-                            raise
-                        logger.warning("   🔁 Refusé par YouTube (403), nouvel essai par le flux HLS")
-                        for part in self.temp_dir.glob(f'{glob.escape(temp_filename)}.*.part'):
-                            part.unlink(missing_ok=True)
-                        self._download_to_temp(url, temp_filename, audio_format=AUDIO_FORMAT_AFTER_403, **args)
+                    self._download_to_temp(url, temp_filename, progress_hook=hook,
+                                            cookiefile=cookiefile, video=video,
+                                            audio_format=AUDIO_FORMAT_HLS if hls else AUDIO_FORMAT)
 
             if not downloaded_file.exists():
                 raise FileNotFoundError(f"Fichier introuvable après conversion: {downloaded_file}")

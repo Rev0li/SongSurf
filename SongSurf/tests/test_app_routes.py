@@ -302,7 +302,7 @@ def test_cookie_error_detection_and_friendly_message(flask_setup):
 
 def test_interrupted_download_message_is_readable():
     msg = core_worker._friendly_download_error('ERROR: unable to download video data: HTTP Error 403: Forbidden')
-    assert 'interrompu' in msg and '403' not in msg
+    assert 'refusé' in msg and '403' not in msg
 
 
 def test_non_cookie_error_passes_through(flask_setup):
@@ -1590,7 +1590,7 @@ def test_cancel_stops_current_song_and_the_rest_of_the_album(flask_setup, when):
     job = c.get('/api/status', headers=h).get_json()['jobs'][0]
     temp = core_queue.downloader.temp_dir / 'A - t0.mp3'
 
-    def fake_download(url, metadata, cookiefile=None, cancelled=None):
+    def fake_download(url, metadata, cookiefile=None, cancelled=None, **_):
         temp.write_bytes(b'x')
         assert not cancelled()
         # Un autre membre ne peut pas arrêter cet ajout
@@ -1695,29 +1695,32 @@ def test_playlist_m3u8_is_in_the_zip(flask_setup, tmp_path):
     assert zipfile.ZipFile(tmp_path / 'out.zip').namelist() == ['Playlists/Mix/001 - a.mp3', 'Playlists/Mix/Mix.m3u8']
 
 
-@pytest.mark.parametrize('error, replacement, downloads, status, can_retry', [
-    ('ERROR: [youtube] a: Video unavailable. This video is not available', 'https://music.youtube.com/watch?v=new', 2, 'done', False),
-    ('ERROR: [youtube] a: Video unavailable. This video is not available', None, 1, 'error', False),
-    ("ERROR: [youtube] a: Video unavailable. This content isn't available, try again later.", None, 1, 'error', True),
-    ('HTTP Error 503', None, 1, 'error', True),
+_GONE = 'ERROR: [youtube] a: Video unavailable. This video is not available'
+_OLD, _NEW = 'https://music.youtube.com/watch?v=old', 'https://music.youtube.com/watch?v=new'
+
+
+@pytest.mark.parametrize('error, other, shown, retry', [
+    (_GONE, _NEW, 'autre version', {'url': _NEW}),
+    (_GONE, None, 'plus disponible', None),
+    ("Video unavailable. This content isn't available, try again later.", _NEW, 'try again', {'url': _OLD}),
+    ('unable to download video data: HTTP Error 403: Forbidden', _NEW, 'autre chemin', {'url': _OLD, 'hls': True}),
+    ('HTTP Error 503', _NEW, '503', {'url': _OLD}),
 ])
-def test_withdrawn_song_uses_its_current_version(flask_setup, tmp_path, error, replacement, downloads, status, can_retry):
-    """Titre retiré de YouTube : autre version si elle existe, sinon échec sans « Réessayer »."""
+def test_failure_waits_for_the_user_before_retrying(flask_setup, error, other, shown, retry):
+    """Un échec n'est jamais relancé tout seul : la relance préparée attend « Réessayer »."""
     c, _, _, app_mod = flask_setup
     h, uid = auth_headers(sub='retire'), uid_for('retire')
     give_cookies(app_mod, uid)
-    mp3 = tmp_path / 'a.mp3'
-    _make_real_mp3(mp3)
-    calls = []
-
-    def download(url, *_, **__):
-        calls.append(url)
-        if url == replacement:
-            return {'success': True, 'file_path': str(mp3)}
-        return {'success': False, 'error': error}
-    with patch.object(core_queue.downloader, 'download', side_effect=download), \
-         patch.object(core_queue.downloader, 'find_replacement', return_value=replacement):
-        core_worker._process_song({'url': 'https://music.youtube.com/watch?v=old', 'user_key': uid, 'duration': 208,
-                                   'metadata': {'artist': 'A', 'title': f'T {error} {replacement}', 'album': 'B'}})
+    _drain_queue(app_mod)
+    with patch.object(core_queue.downloader, 'download', return_value={'success': False, 'error': error}) as download, \
+         patch.object(core_queue.downloader, 'find_replacement', return_value=other):
+        core_worker._process_song({'url': _OLD, 'user_key': uid, 'duration': 208,
+                                   'metadata': {'artist': 'A', 'title': 'T', 'album': 'B'}})
+    assert download.call_count == 1 and core_queue.store.pending_count() == 0
     entry = c.get('/api/history', headers=h).get_json()['entries'][0]
-    assert (len(calls), entry['status'], entry['can_retry']) == (downloads, status, can_retry)
+    assert entry['status'] == 'error' and shown in entry['error'] and entry['can_retry'] == bool(retry)
+    if retry:
+        assert c.post('/api/history/retry', json={'ids': [entry['id']]}, headers=h).status_code == 200
+        item = core_queue.store.pending_for(uid)[0]
+        assert (item['url'], item['hls']) == (retry['url'], retry.get('hls', False))
+    _drain_queue(app_mod)
