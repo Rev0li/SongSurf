@@ -11,6 +11,7 @@ from flask import jsonify
 from downloader import YouTubeDownloader
 from state_store import StateStore
 from core import config
+from core.fsfilter import PLAYLISTS_DIR
 from core.storage import _user_key, _user_pseudo
 
 logger = logging.getLogger('songsurf')
@@ -195,3 +196,30 @@ def _cancel_job(user: dict, job_id: int) -> bool:
             if done >= download_status['batch_total'] and store.pending_count() == 0:
                 download_status['batch_active'] = False
     return bool(removed) or active_id is not None
+
+
+def _collection_items(user: dict, songs: list, title: str, artist: str = '', year: str = '',
+                      playlist: bool = False) -> list:
+    """Titres d'un album ou d'une playlist, prêts pour la file.
+    Album : tous rangés chez `artist`. Playlist : un dossier à son nom, chaque titre
+    garde son artiste, numérotés 1..N dans l'ordre de la playlist."""
+    items = []
+    for i, song in enumerate(songs, 1):
+        own = song.get('artist') or 'Unknown Artist'
+        items.append({
+            'url':      song['url'],
+            'metadata': {
+                'artist':       own if playlist else artist or own,
+                'artists':      song.get('artists') or [],
+                'album_artist': PLAYLISTS_DIR if playlist else artist,
+                'album':        title or 'Unknown Album',
+                'title':        song.get('title') or 'Unknown Title',
+                'year':         '' if playlist else year,
+                'track_number': i if playlist else song.get('track_number', ''),
+                'track_total':  len(songs),
+                **({'playlist': True} if playlist else {}),
+            },
+            'duration': _duration(song.get('duration')),
+            **_job_owner(user),
+        })
+    return items

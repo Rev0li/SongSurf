@@ -12,7 +12,8 @@ from mutagen.mp3 import MP3
 
 from auth.provider import admin_only_response, auth_required, get_current_user, is_admin
 from core.config import logger
-from core.fsfilter import library_mp3s, visible_dirs
+from core.fsfilter import PLAYLISTS_DIR, library_mp3s, visible_dirs
+from core.playlists import refresh_playlist
 from core.storage import _user_music_dir, _user_pseudo
 from core.tags import _sync_mp3_tags
 from organizer import MusicOrganizer
@@ -87,6 +88,8 @@ def library_move_song():
         old_artist = src_parts[0] if len(src_parts) == 3 else None
         shutil.move(str(src), str(target))
         _sync_mp3_tags(target, music_dir, old_artist=old_artist)
+        refresh_playlist(src.parent)
+        refresh_playlist(dst_dir)
         return jsonify({'success': True, 'final_path': str(target.relative_to(music_dir))})
     except Exception as e:
         logger.error(f"❌ /api/library/move: {e}")
@@ -143,6 +146,9 @@ def library_move_folder():
         old_artist = old_parent.name if old_parent != base else None
         for mp3 in library_mp3s(dst):
             _sync_mp3_tags(mp3, music_dir, old_artist=old_artist)
+        if old_artist == PLAYLISTS_DIR:      # sorti des playlists : redevient un album
+            (dst / f'{src.name}.m3u8').unlink(missing_ok=True)
+        refresh_playlist(dst)
 
         return jsonify({'success': True, 'new_path': str(dst.relative_to(music_dir))})
     except Exception as e:
@@ -383,6 +389,8 @@ def library_delete_song():
             artist = album.parent
             if artist != base and artist.exists() and not any(artist.iterdir()):
                 artist.rmdir()
+        else:
+            refresh_playlist(album)
 
         logger.info(f"🗑️ Titre supprimé : {path} par {_user_pseudo(user)}")
         return jsonify({'success': True, 'removed_album': removed_album})

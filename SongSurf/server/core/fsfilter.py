@@ -11,6 +11,9 @@ l'importent aussi.
 """
 from pathlib import Path
 
+# Dossier des playlists : Playlists/<nom>/001 - Titre.mp3 (à la place d'un artiste)
+PLAYLISTS_DIR = 'Playlists'
+
 
 def is_system_name(name: str) -> bool:
     """Nom réservé au système ou caché : `@eaDir`, `@Recycle`, `.owner`, `.cache`…"""

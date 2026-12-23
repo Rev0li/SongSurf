@@ -198,3 +198,34 @@ class TestCleanFilename:
 
     def test_trailing_whitespace_stripped(self, downloader):
         assert downloader._clean_filename('  Spaces  ') == 'Spaces'
+
+
+# ── Album ou playlist ─────────────────────────────────────────────────────────
+
+@pytest.mark.parametrize('url,list_id,kind', [
+    ('https://music.youtube.com/browse/MPREb_x', 'OLAK5uy_x', 'album'),
+    ('https://music.youtube.com/playlist?list=OLAK5uy_x', 'OLAK5uy_x', 'album'),
+    ('https://music.youtube.com/playlist?list=PLx', 'PLx', 'playlist'),
+    ('https://music.youtube.com/browse/VLRDCLAK5uy_x', 'RDCLAK5uy_x', 'playlist'),
+])
+def test_album_or_playlist_from_youtube_id(downloader, url, list_id, kind):
+    info = {'id': list_id, 'title': 'T', 'uploader': 'Someone', 'entries': [
+        {'id': 'a', 'title': 'ok', 'channel': 'X - Topic'}, {'id': 'b', 'title': '[Private video]'}]}
+    with patch.object(downloader, '_extract_info', return_value=info):
+        r = downloader.extract_playlist_metadata(url)
+    assert r['type'] == kind
+    assert [(s['title'], s['artist']) for s in r['songs']] == [('ok', 'X')]      # vidéo privée écartée
+
+
+@pytest.mark.parametrize('channel,title,expected', [
+    ('Queen Official', 'Queen – Bohemian Rhapsody (Official Video Remastered)', ('Bohemian Rhapsody', 'Queen')),
+    ('Metallica', 'Metallica: Enter Sandman (Official Music Video)', ('Enter Sandman', 'Metallica')),
+    ('AC/DC', 'Highway to Hell (Live At River Plate, December 2009)',
+     ('Highway to Hell (Live At River Plate, December 2009)', 'AC/DC')),
+    ('X', 'Mission: Impossible (Official)', ('Mission: Impossible (Official)', 'X')),
+])
+def test_playlist_titles_are_cleaned(downloader, channel, title, expected):
+    info = {'id': 'PLx', 'title': 'T', 'uploader': 'Someone', 'entries': [{'id': 'a', 'title': title, 'channel': channel}]}
+    with patch.object(downloader, '_extract_info', return_value=info):
+        s = downloader.extract_playlist_metadata('https://music.youtube.com/playlist?list=PLx')['songs'][0]
+    assert (s['title'], s['artist']) == expected

@@ -11,7 +11,7 @@ from flask import Blueprint, jsonify, request
 from auth.provider import auth_required, get_current_user
 from core import queue
 from core.config import logger
-from core.queue import (downloader, QUEUE_FULL_MSG, _daily_limit_response, _duration, _enqueue_checked,
+from core.queue import (_collection_items, downloader, QUEUE_FULL_MSG, _daily_limit_response, _duration, _enqueue_checked,
                         _is_valid_youtube_url, _job_owner, _last_error_by_user, _queue_full,
                         queue_lock)
 from core.storage import _cookies_missing_response, _user_cookies_file, _user_key, _user_pseudo
@@ -85,6 +85,8 @@ def _detect_url_mode(url: str) -> str:
             browse_id = parsed.path.rstrip('/').split('/')[-1]
             if browse_id.startswith('MPREb_'):
                 return 'album'
+            if browse_id.startswith('VL'):
+                return 'playlist'
     except Exception:
         pass
     return 'song'
@@ -131,7 +133,7 @@ def preview_metadata():
                 return jsonify({'success': False, 'error': result.get('error', 'Extraction échouée')}), 400
             return jsonify({
                 'success':     True,
-                'type':        url_mode,
+                'type':        result.get('type') or url_mode,
                 'title':       result.get('title', ''),
                 'artist':      result.get('artist', ''),
                 'year':        result.get('year', ''),
@@ -225,21 +227,9 @@ def _queue_direct_extract(url: str, url_mode: str, user: dict, override: dict | 
                 return 'Aucun titre trouvé dans ce lien.'
             album_name  = (override or {}).get('album')  or result.get('title', 'Unknown Album')
             artist_name = (override or {}).get('artist') or result.get('artist', 'Unknown Artist')
-            items = [{
-                'url':         song['url'],
-                'metadata':    {
-                    'artist':       artist_name,
-                    'artists':      song.get('artists') or [],
-                    'album_artist': artist_name,
-                    'album':        album_name,
-                    'title':        song.get('title', 'Unknown Title'),
-                    'year':         result.get('year', ''),
-                    'track_number': song.get('track_number', ''),
-                    'track_total':  len(songs),
-                },
-                'duration':    _duration(song.get('duration')),
-                **_job_owner(user),
-            } for song in songs]
+            items = _collection_items(user, songs, title=album_name, artist=artist_name,
+                                      year=result.get('year', ''),
+                                      playlist=result.get('type') == 'playlist')
             if refused := _enqueue_checked(user, items):
                 return refused['error']
             logger.info(f"📥 queue-direct ({url_mode}): {len(items)} titres — {album_name} / {artist_name}")

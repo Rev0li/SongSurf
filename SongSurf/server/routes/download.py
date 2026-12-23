@@ -9,7 +9,7 @@ from auth.provider import auth_required, get_current_user, is_identified, unauth
 from core import queue
 from core.config import logger
 from core.progress import _song_clock, _song_percent
-from core.queue import (_cancel_job, downloader, download_status, queue_lock,
+from core.queue import (_cancel_job, _collection_items, downloader, download_status, queue_lock,
                         _last_completed_by_user, _last_error_by_user,
                         _daily_left, _daily_limit_for, _duration, _enqueue_checked,
                         _is_valid_youtube_url, _job_owner, _today)
@@ -179,27 +179,17 @@ def download_playlist():
         songs    = playlist.get('songs', [])
         if not songs:
             return jsonify({'success': False, 'error': 'Données manquantes'}), 400
+        if not all(_is_valid_youtube_url(song.get('url')) for song in songs):
+            return jsonify({'success': False, 'error': 'URL invalide.'}), 400
         if (resp := _cookies_missing_response(user)) is not None:
             return resp
         # L'album entier est empilé comme un seul job, ses titres dans l'ordre ; le
         # worker alterne avec les titres des autres membres (round-robin) et continue
         # même si on quitte la page.
 
-        items = [{
-            'url':         song['url'],
-            'metadata':    {
-                'artist':       playlist.get('artist') or song.get('artist') or 'Unknown Artist',
-                'artists':      song.get('artists') or [],
-                'album_artist': playlist.get('artist') or '',
-                'album':        playlist.get('title', 'Unknown Album'),
-                'title':        song['title'],
-                'year':         playlist.get('year', ''),
-                'track_number': song.get('track_number', ''),
-                'track_total':  len(songs),
-            },
-            'duration':    _duration(song.get('duration')),
-            **_job_owner(user),
-        } for song in songs]
+        items = _collection_items(user, songs, title=playlist.get('title', ''),
+                                  artist=playlist.get('artist') or '', year=playlist.get('year', ''),
+                                  playlist=playlist.get('type') == 'playlist')
 
         if refused := _enqueue_checked(user, items):   # quota : tout l'album ou rien
             return jsonify(refused), 429

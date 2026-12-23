@@ -807,7 +807,7 @@ def test_ssf01_download_blocked_without_cookies(flask_setup):
     c, *_ = flask_setup
     for path, body in [
         ('/api/download', {'url': 'https://www.youtube.com/watch?v=abc', 'title': 'T'}),
-        ('/api/download-playlist', {'playlist_metadata': {'songs': [{'url': 'u', 'title': 't'}]}}),
+        ('/api/download-playlist', {'playlist_metadata': {'songs': [{'url': 'https://youtu.be/abc', 'title': 't'}]}}),
         ('/api/queue-direct', {'url': 'https://music.youtube.com/watch?v=abc'}),
         ('/api/preview', {'url': 'https://music.youtube.com/watch?v=abc'}),
         ('/api/extract', {'url': 'https://music.youtube.com/watch?v=abc'}),
@@ -1608,3 +1608,83 @@ def test_cancel_stops_current_song_and_the_rest_of_the_album(flask_setup, when):
     finally:
         temp.unlink(missing_ok=True)
         _drain_queue(app_mod)
+
+
+# ── Playlists ─────────────────────────────────────────────────────────────────
+
+def _m3u(folder):
+    return (folder / f'{folder.name}.m3u8').read_text(encoding='utf-8').splitlines()
+
+
+def test_playlist_gets_its_own_folder_and_m3u8(flask_setup):
+    """Un dossier par playlist, chaque titre garde son artiste, le .m3u8 suit les changements."""
+    import shutil
+    from mutagen.id3 import ID3
+    c, music, _, app_mod = flask_setup
+    _drain_queue(app_mod)
+    give_cookies(app_mod, ADMIN_DIR)
+    h, lib = admin_headers(), music / ADMIN_DIR
+    folder = lib / 'Playlists' / 'Été 80'
+    songs = [{'url': f'https://youtu.be/{i}', 'title': 'Intro' if i < 2 else f't{i}', 'artist': f'Art{i}',
+              'artists': [f'Art{i}'], 'track_number': 7} for i in range(3)]
+
+    def fake_download(url, metadata, **_k):
+        f = core_queue.downloader.temp_dir / 'pl.mp3'
+        _make_real_mp3(f)
+        return {'success': True, 'file_path': str(f)}
+    try:
+        bad = [{**songs[0], 'url': 'http://192.168.1.1/x'}]
+        assert c.post('/api/download-playlist', headers=h, json={'playlist_metadata': {
+            'type': 'playlist', 'title': 'X', 'songs': bad}}).status_code == 400
+        assert c.post('/api/download-playlist', headers=h, json={'playlist_metadata': {
+            'type': 'playlist', 'title': 'Été 80', 'songs': songs}}).status_code == 200
+        job = c.get('/api/status', headers=h).get_json()['jobs'][0]
+        assert (job['album'], job['artist'], job['total']) == ('Été 80', 'Playlists', 3)
+        with patch.object(core_queue.downloader, 'download', side_effect=fake_download), \
+             patch.object(core_worker, 'lookup_genres', return_value=[]) as genres:
+            while core_worker._worker_step():
+                pass
+        assert [call.args[2] for call in genres.call_args_list] == ['', '', '']
+        names = ['001 - Intro.mp3', '002 - Intro.mp3', '003 - t2.mp3']      # homonymes gardés
+        assert _m3u(folder) == ['#EXTM3U', *names]
+        tags = ID3(folder / names[1])
+        assert [str(tags[k]) for k in ('TIT2', 'TPE1', 'TPE2', 'TALB', 'TRCK')] == [
+            'Intro', 'Art1', 'Playlists', 'Été 80', '2/3']
+        # Jamais « À remplir » : une playlist n'a pas d'année
+        assert not [a for a in c.get('/api/library/todo', headers=h).get_json()['albums'] if a['artist'] == 'Playlists']
+
+        rel = 'Playlists/Été 80'
+        assert c.post('/api/library/renumber-album', headers=h, json={
+            'folder_path': rel, 'paths': [f'{rel}/{n}' for n in reversed(names)]}).status_code == 200
+        assert _m3u(folder)[1:] == names[::-1]
+        c.post('/api/library/delete-song', headers=h, json={'path': f'{rel}/{names[0]}'})
+        assert _m3u(folder)[1:] == [names[2], names[1]]
+        c.post('/api/library/album-tags/save', headers=h, json={'folder_path': rel, 'album': 'Eighties'})
+        renamed = lib / 'Playlists' / 'Eighties'
+        assert [f.name for f in renamed.glob('*.m3u8')] == ['Eighties.m3u8'] and len(_m3u(renamed)) == 3
+
+        # Un titre déplacé dans une playlist garde son artiste ; sorti des playlists, un
+        # dossier redevient un album ordinaire
+        (lib / 'Zed' / 'Alb').mkdir(parents=True)
+        _real_mp3_with(lib / 'Zed' / 'Alb' / 'solo.mp3', TPE1='Zed')
+        c.post('/api/library/move', headers=h, json={'source': 'Zed/Alb/solo.mp3', 'target_folder': 'Playlists/Eighties'})
+        assert str(ID3(renamed / 'solo.mp3')['TPE1']) == 'Zed' and _m3u(renamed)[-1] == 'solo.mp3'
+        c.post('/api/library/move-folder', headers=h, json={'folder_path': 'Playlists/Eighties', 'new_parent': 'Zed'})
+        assert (lib / 'Zed' / 'Eighties' / 'solo.mp3').exists() and not list(lib.rglob('*.m3u8'))
+    finally:
+        _drain_queue(app_mod)
+        core_queue.store.history_delete(ADMIN_DIR, None)
+        for d in ('Playlists', 'Zed'):
+            shutil.rmtree(lib / d, ignore_errors=True)
+
+
+def test_playlist_m3u8_is_in_the_zip(flask_setup, tmp_path):
+    import zipfile
+    from core.playlists import refresh_playlist
+    from routes.zip import _build_zip
+    folder = tmp_path / 'lib' / 'Playlists' / 'Mix'
+    folder.mkdir(parents=True)
+    _make_real_mp3(folder / '001 - a.mp3')
+    refresh_playlist(folder)
+    _build_zip('zip-pl', tmp_path / 'lib', [folder / '001 - a.mp3'], tmp_path / 'out.zip')
+    assert zipfile.ZipFile(tmp_path / 'out.zip').namelist() == ['Playlists/Mix/001 - a.mp3', 'Playlists/Mix/Mix.m3u8']

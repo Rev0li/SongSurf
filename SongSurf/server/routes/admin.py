@@ -7,6 +7,7 @@ from auth.provider import admin_only_response, auth_required, get_current_user, 
 from core import config
 from core.config import logger
 from core.fsfilter import library_mp3s
+from core.playlists import refresh_playlist
 from core.storage import _user_music_dir
 from core.tags import _EDITABLE_FIELDS, _write_song_tags
 
@@ -172,6 +173,7 @@ def library_renumber_album():
         for i, target in enumerate(targets, start=1):
             _write_song_tags(target, {'track_number': f'{i}/{total}'})
 
+        refresh_playlist(folder)
         logger.info(f"🔢 Album renuméroté 1..{total} : {folder_path}")
         return jsonify({'success': True, 'total': total})
     except Exception as e:
