@@ -178,6 +178,7 @@
     panelEl.id = 'songsurf-panel';
 
     const isSong = urlType === 'song';
+    const isPlaylist = urlType === 'playlist';   // chaque titre garde son artiste
 
     panelEl.innerHTML = `
       <div id="ssp-inner">
@@ -187,7 +188,7 @@
           ${!isSong ? `<div id="ssp-count">${meta.song_count || '?'} titres</div>` : ''}
         </div>
 
-        <div class="ssp-field">
+        <div class="ssp-field"${isPlaylist ? ' style="display:none"' : ''}>
           <label>Artiste</label>
           <input id="ssp-artist" type="text" value="${esc(meta.artist)}" placeholder="Artiste">
         </div>
@@ -195,7 +196,7 @@
           <label>${isSong ? 'Album' : 'Nom du dossier'}</label>
           <input id="ssp-album" type="text" value="${esc(isSong ? meta.album : meta.title)}" placeholder="Album">
         </div>
-        <div class="ssp-field">
+        <div class="ssp-field"${isPlaylist ? ' style="display:none"' : ''}>
           <label>Année</label>
           <input id="ssp-year" type="text" value="${esc(meta.year)}" placeholder="Année" maxlength="4" style="width:90px">
         </div>

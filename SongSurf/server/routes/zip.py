@@ -11,6 +11,7 @@ from flask import Blueprint, Response, jsonify
 from auth.provider import auth_required, get_current_user
 from core import config, queue
 from core.config import logger
+from core.playlists import is_playlist_dir
 from core.storage import _user_key, _user_music_dir, _user_pseudo
 
 import events_client
@@ -109,6 +110,10 @@ def _build_zip(user_key: str, music_dir: Path, files: list, zip_path: Path) -> N
                     zf.write(f, f.relative_to(music_dir))
                 if i % 5 == 0 or i == len(files):
                     queue.store.zip_set(user_key, status='building', done=i)
+            for folder in sorted({f.parent for f in files}):
+                m3u = folder / f'{folder.name}.m3u8'
+                if is_playlist_dir(folder) and m3u.is_file():
+                    zf.write(m3u, m3u.relative_to(music_dir))
         part.replace(zip_path)
         size_mb = round(zip_path.stat().st_size / (1024 * 1024), 1)
         queue.store.zip_set(user_key, status='ready', done=len(files), size_mb=size_mb)

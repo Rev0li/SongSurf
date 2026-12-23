@@ -11,7 +11,7 @@
 	import { myDownloads } from '#lib/downloads.js';
 	import { openSheet } from '#lib/ui/sheets.js';
 	import {
-		tree, treeLoaded, todo, allAlbums, allSongs, artistUrl, albumUrl, coverUrl, pictureUrl,
+		tree, treeLoaded, todo, allAlbums, allSongs, artistUrl, albumUrl, coverUrl, pictureUrl, PLAYLISTS_DIR,
 		songTitle, byTitle, plural, countSongs,
 	} from '#lib/library/data.js';
 	import { trackMenu } from '#lib/library/actions.js';
@@ -56,7 +56,7 @@
 			<a class="tile center" href={artistUrl(a.path)} data-vt="artist:{a.path}">
 				<Cover src={a.has_picture ? pictureUrl(a.path) : ''} label={a.name} round />
 				<span class="tile-name">{a.name}</span>
-				<span class="tile-meta">{plural(a.albums.length, 'album')}</span>
+				<span class="tile-meta">{plural(a.albums.length, a.path === PLAYLISTS_DIR ? 'playlist' : 'album')}</span>
 			</a>
 		{/each}
 	</div>

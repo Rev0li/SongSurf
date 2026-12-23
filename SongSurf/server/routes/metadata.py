@@ -7,7 +7,8 @@ from flask import Blueprint, jsonify, request
 
 from auth.provider import auth_required, get_current_user
 from core.config import logger
-from core.fsfilter import visible_dirs
+from core.fsfilter import PLAYLISTS_DIR, visible_dirs
+from core.playlists import refresh_playlist
 from core.storage import _user_music_dir
 from core.tags import _album_status, _read_full_meta, _write_song_tags
 
@@ -112,6 +113,8 @@ def library_todo():
         albums = []
         if music_dir.exists():
             for artist_dir in visible_dirs(music_dir):
+                if artist_dir.name == PLAYLISTS_DIR:   # pas d'année ni de genre commun
+                    continue
                 for album_dir in visible_dirs(artist_dir):
                     st = _album_status(album_dir, music_dir)
                     if st and not st['complete']:
@@ -223,6 +226,7 @@ def library_album_tags_save():
             except Exception as e:
                 errors.append({'path': str(f.relative_to(base)), 'error': str(e)})
 
+        refresh_playlist(target, old_name=folder.name)
         logger.info(f"💾 Album {folder_path} → {target.name} : {sorted(tags)} sur {updated} titre(s)")
         return jsonify({'success': True, 'path': str(target.relative_to(base)),
                         'updated': updated, 'errors': errors})

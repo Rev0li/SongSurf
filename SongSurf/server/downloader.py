@@ -23,6 +23,9 @@ logger = logging.getLogger('songsurf')
 
 # Analyses yt-dlp simultanées, tous membres confondus (site et extension) : chacune
 # lance un solveur deno de 100 à 250 Mo, une rafale a déjà saturé la RAM du NAS.
+# « (Official Music Video) », « [Official Audio] », « (Official Video Remastered) »
+_VIDEO_MENTION = re.compile(r'\s*[(\[]\s*official\b[^)\]]*\b(?:video|audio|visuali[sz]er)\b[^)\]]*[)\]]', re.IGNORECASE)
+
 MAX_CONCURRENT_EXTRACTIONS = 2
 _extract_slots = threading.BoundedSemaphore(MAX_CONCURRENT_EXTRACTIONS)
 
@@ -331,7 +334,10 @@ class YouTubeDownloader:
             if 'entries' not in info:
                 return {'success': False, 'error': 'URL ne contient pas de playlist/album'}
 
-            playlist_type  = 'album' if 'browse' in url else 'playlist'
+            # YouTube donne un identifiant OLAK5uy_… aux albums (y compris via /browse/MPREb_…) ;
+            # tout le reste (PL…, RDCLAK5uy_…, LM) est une playlist.
+            playlist_type  = ('album' if str(info.get('id') or '').startswith('OLAK5uy_')
+                              or 'OLAK5uy_' in url or '/browse/MPREb_' in url else 'playlist')
             playlist_title = info.get('title', 'Unknown Playlist')
 
             if playlist_title.startswith('Album - '):
@@ -362,7 +368,7 @@ class YouTubeDownloader:
             playlist_year = ''
 
             # Fallback : extraire l'artiste depuis la première chanson
-            if not playlist_artist or str(playlist_artist).lower() in ('none', '', 'unknown artist'):
+            if playlist_type == 'album' and str(playlist_artist or '').lower() in ('none', '', 'unknown artist'):
                 logger.info("   🔍 Artiste non trouvé, extraction depuis la première chanson…")
                 first_entry = info['entries'][0] if info['entries'] else None
                 if first_entry and first_entry.get('id'):
@@ -378,7 +384,7 @@ class YouTubeDownloader:
                         logger.warning(f"   ⚠️ Impossible d'extraire l'artiste: {e}")
 
             # Fallback depuis le titre (format "Titre - Artiste")
-            if not playlist_artist or playlist_artist == 'Unknown Artist':
+            if playlist_type == 'album' and (not playlist_artist or playlist_artist == 'Unknown Artist'):
                 if ' - ' in playlist_title:
                     parts = playlist_title.split(' - ')
                     if len(parts) >= 2 and parts[0].strip().lower() != 'album':
@@ -390,7 +396,9 @@ class YouTubeDownloader:
             for entry in info['entries']:
                 if entry is None:
                     continue
-                entry_title = entry.get('title', 'Unknown')
+                entry_title = entry.get('title') or 'Unknown'
+                if entry_title in ('[Private video]', '[Deleted video]'):
+                    continue
                 raw_artist = (
                     entry.get('channel') or entry.get('uploader') or playlist_artist
                 )
@@ -409,6 +417,8 @@ class YouTubeDownloader:
 
                 # Retire le préfixe « Artiste - » redondant même quand l'artiste
                 # est déjà connu (cas du bug : 1 titre gardait « artiste - » collé).
+                # Les playlists contiennent souvent des clips : « Titre (Official Music Video) »
+                entry_title = _VIDEO_MENTION.sub('', entry_title).strip() or entry_title
                 entry_title = self._strip_artist_prefix(
                     entry_title, song_artists + [song_artist, raw_artist, playlist_artist]
                 )
@@ -494,9 +504,8 @@ class YouTubeDownloader:
         return 'song'
 
     def _one_name(self, name):
-        """Nom d'une chaîne YouTube = un seul artiste : juste sans le suffixe « - Topic »."""
-        name = str(name or '').strip()
-        return name[:-8].strip() if name.endswith(' - Topic') else name
+        """Nom d'une chaîne YouTube = un seul artiste : juste sans « - Topic » ni « Official »."""
+        return re.sub(r'(?<=\S)(?: - Topic| Official)$', '', str(name or '').strip())
 
     def _split_artists(self, artist):
         """Découpe un texte libre « A & B, C ». Dernier recours : rien n'y distingue un
@@ -532,12 +541,10 @@ class YouTubeDownloader:
         si le préfixe correspond exactement à un artiste connu (sinon on
         risquerait d'abîmer un titre contenant légitimement « - »).
         """
-        if not title or ' - ' not in title:
+        parts = re.split(r'\s+[-–—]\s+|:\s+', title or '', maxsplit=1)
+        if len(parts) < 2 or not parts[1].strip():
             return title
-        prefix, rest = title.split(' - ', 1)
-        rest = rest.strip()
-        if not rest:
-            return title
+        prefix, rest = parts[0], parts[1].strip()
         prefix_norm = prefix.strip().casefold()
         for a in artists:
             if a and str(a).strip().casefold() == prefix_norm:

@@ -23,6 +23,7 @@
 	let year = $state('');
 
 	let isAlbum = $derived(!!extract?.is_playlist);
+	let isPlaylist = $derived(isAlbum && extract.type === 'playlist');
 	let songs = $derived(extract?.songs ?? []);
 	// Quota du jour dépassé : dit avant l'envoi (le serveur refuse aussi)
 	let wanted = $derived(isAlbum ? songs.length : 1);
@@ -38,8 +39,8 @@
 			if (!data.success) throw new Error(data.error || 'Analyse impossible.');
 			extract = { ...data, url: link };
 			if (data.is_playlist) {
-				artist = inferPlaylistArtist(data);
-				album = asText(data.title, 'Unknown Album');
+				artist = data.type === 'playlist' ? '' : inferPlaylistArtist(data);
+				album = asText(data.title, data.type === 'playlist' ? 'Playlist' : 'Unknown Album');
 				year = asText(data.year);
 			} else {
 				title = asText(data.title, 'Unknown Title');
@@ -90,8 +91,9 @@
 			if (isAlbum) {
 				await api.downloadPlaylist({
 					playlist_metadata: {
+						type: extract.type,
 						title: asText(album, 'Unknown Album'),
-						artist: asText(artist, 'Unknown Artist'),
+						artist: isPlaylist ? '' : asText(artist, 'Unknown Artist'),
 						year: asText(year),
 						songs,
 					},
@@ -168,16 +170,16 @@
 		<div class="fiche">
 			<Cover src={extract.thumbnail_url ?? ''} label={isAlbum ? album : title} size={72} radius={12} />
 			<div class="fiche-txt">
-				<span class="kind">{isAlbum ? `Album · ${songs.length} titre${songs.length > 1 ? 's' : ''}` : 'Titre'}</span>
+				<span class="kind">{isAlbum ? `${isPlaylist ? 'Playlist' : 'Album'} · ${songs.length} titre${songs.length > 1 ? 's' : ''}` : 'Titre'}</span>
 				<strong>{isAlbum ? album : title}</strong>
-				<span class="why">{artist}{isAlbum ? '' : ` · ${album}`}{year ? ` · ${year}` : ''}</span>
+				<span class="why">{#if isPlaylist}Rangée dans son propre dossier{:else}{artist}{isAlbum ? '' : ` · ${album}`}{year ? ` · ${year}` : ''}{/if}</span>
 			</div>
 			<button class="rv-icon-btn" type="button" onclick={reset} aria-label="Annuler"><Icon name="close" /></button>
 		</div>
 
 		{#if isAlbum && songs.length > 0}
 			<ol class="preview">
-				{#each songs.slice(0, 3) as s, i (i)}<li>{asText(s.title, '…')}</li>{/each}
+				{#each songs.slice(0, 3) as s, i (i)}<li>{asText(s.title, '…')}{isPlaylist && s.artist ? ` · ${s.artist}` : ''}</li>{/each}
 			</ol>
 			{#if songs.length > 3}<p class="why more">et {songs.length - 3} autre{songs.length - 3 > 1 ? 's' : ''} titre{songs.length - 3 > 1 ? 's' : ''}</p>{/if}
 		{/if}
@@ -190,6 +192,9 @@
 				{#if !isAlbum}
 					<div class="f"><label for="add-title">Titre</label><input id="add-title" class="inp" bind:value={title} /></div>
 				{/if}
+				{#if isPlaylist}
+				<div class="f"><label for="add-album">Nom de la playlist</label><input id="add-album" class="inp" bind:value={album} /></div>
+				{:else}
 				<div class="f">
 					<label for="add-artist">Artiste</label>
 					<input id="add-artist" class="inp" bind:value={artist} />
@@ -199,6 +204,7 @@
 					<div class="f"><label for="add-album">Album</label><input id="add-album" class="inp" bind:value={album} /></div>
 					<div class="f"><label for="add-year">Année</label><input id="add-year" class="inp" bind:value={year} inputmode="numeric" placeholder="ex. 2017" /></div>
 				</div>
+				{/if}
 			</div>
 		{/if}
 

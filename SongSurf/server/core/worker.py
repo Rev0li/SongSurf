@@ -14,6 +14,7 @@ from genre_lookup import lookup_genres
 from organizer import MusicOrganizer
 from core import queue
 from core.config import activity_logger, dl_logger
+from core.playlists import refresh_playlist
 from core.progress import _song_clock, _expected_song_seconds, _learn_song_timing
 from core.queue import (downloader, download_status, queue_lock, _queue_wakeup,
                         _last_completed_by_user, _last_error_by_user,
@@ -141,7 +142,8 @@ def _process_song(item):
                 metadata['genres'] = lookup_genres(
                     metadata.get('artist', ''),
                     metadata.get('title', ''),
-                    metadata.get('album', ''),
+                    # une playlist mélange les genres : cherché titre par titre
+                    '' if metadata.get('playlist') else metadata.get('album', ''),
                 )
 
             if cancelled():   # arrêté pendant la conversion, qu'on ne peut pas couper
@@ -154,6 +156,9 @@ def _process_song(item):
                 _learn_song_timing(time.monotonic() - _song_clock['started'], item.get('duration'))
             except Exception as e:  # jamais bloquant
                 logger.warning(f"⚠️ Estimation de durée non mise à jour : {e}")
+
+        if metadata.get('playlist'):
+            refresh_playlist(org.compute_target(metadata)[0])
 
         downloader.progress.phase   = 'completed'
         downloader.progress.percent = 100

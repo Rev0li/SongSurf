@@ -349,3 +349,10 @@ class TestCanonicalNaming:
         })
         assert result['success']
         assert mock_tags.call_args[0][1]['artists'] == ['Drake', 'Travis Scott']
+
+
+def test_dotdot_names_cannot_leave_the_library(tmp_path):
+    from organizer import MusicOrganizer
+    lib = tmp_path / 'user-a'
+    _, target, *_ = MusicOrganizer(lib).compute_target({'artist': '..', 'album': '..', 'title': 't'})
+    assert target.resolve().is_relative_to(lib.resolve())

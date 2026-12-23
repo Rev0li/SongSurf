@@ -73,6 +73,9 @@ export function allSongs(t) {
 	return allAlbums(t).flatMap(({ artist, album }) => (album.songs ?? []).map((s) => ({ artist, album, song: s })));
 }
 
+/** Dossier des playlists : « Playlists/<nom> », même nom que côté serveur. */
+export const PLAYLISTS_DIR = 'Playlists';
+
 export const parentPath = (path) => path.split('/').slice(0, -1).join('/');
 
 // ── Adresses des vues ────────────────────────────────────────────────────────

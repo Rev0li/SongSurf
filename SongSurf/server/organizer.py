@@ -5,6 +5,7 @@ organizer.py - Organisation des fichiers MP3
 
 FONCTIONNALITÉ:
   - Organise les MP3 en structure Artist/Album/Title.mp3
+    (playlist : Playlists/<nom>/001 - Title.mp3)
   - Met à jour les tags ID3
   - Gère les doublons
 """
@@ -19,7 +20,7 @@ import unicodedata
 from datetime import datetime
 import mimetypes
 from PIL import Image
-from core.fsfilter import is_system_name
+from core.fsfilter import PLAYLISTS_DIR, is_system_name
 import io
 import logging
 
@@ -88,6 +89,12 @@ class MusicOrganizer:
             'has_feat': bool(feat_artists),
         }
 
+    def _track_prefix(self, metadata):
+        """« 001 - » devant les titres d'une playlist : garde l'ordre, et deux titres
+        homonymes d'artistes différents ne se confondent pas."""
+        track = str(metadata.get('track_number') or '')
+        return f'{int(track):03d} - ' if metadata.get('playlist') and track.isdigit() else ''
+
     def compute_target(self, metadata):
         """Calcule (album_dir, final_path, feat_info, artist, album) attendus pour
         ce metadata, sans rien écrire. Reproduit exactement le nommage de
@@ -110,10 +117,12 @@ class MusicOrganizer:
         title  = self._clean_filename(title)
 
         artist = self._canonical_name(artist, self._existing_dir_names(self.music_dir))
-        album  = self._canonical_name(album, self._existing_dir_names(self.music_dir / artist))
+        # Playlist : un dossier à son nom, chaque titre garde son propre artiste
+        top_dir = self.music_dir / (PLAYLISTS_DIR if metadata.get('playlist') else artist)
+        album   = self._canonical_name(album, self._existing_dir_names(top_dir)) or 'Sans nom'
 
-        album_dir = self.music_dir / artist / album
-        return album_dir, album_dir / f"{title}.mp3", feat_info, artist, album
+        album_dir = top_dir / album
+        return album_dir, album_dir / f"{self._track_prefix(metadata)}{title}.mp3", feat_info, artist, album
 
     def target_exists(self, metadata):
         """True si le titre est déjà présent en bibliothèque (mêmes Artist/Album/
@@ -147,7 +156,7 @@ class MusicOrganizer:
             year = metadata.get('year', '')
 
             album_dir, final_path, feat_info, artist, album = self.compute_target(metadata)
-            title = final_path.stem
+            title = final_path.stem.removeprefix(self._track_prefix(metadata))
 
             if feat_info['has_feat']:
                 logger.info(f"   🎭 Featuring détecté: {', '.join(feat_info['feat_artists'])} → artiste principal: {artist}")
@@ -226,7 +235,8 @@ class MusicOrganizer:
         forbidden = '<>:"/\\|?*'
         for char in forbidden:
             name = name.replace(char, '')
-        return name.strip()
+        name = name.strip()
+        return '_' if name in ('.', '..') else name   # sinon : sortie du dossier de l'utilisateur
 
     def _existing_dir_names(self, parent_dir):
         """Noms des sous-dossiers directs de parent_dir (liste vide si absent)."""

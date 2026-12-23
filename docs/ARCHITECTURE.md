@@ -48,6 +48,7 @@ Wraps yt-dlp:
 
 Post-download file management:
 
+- **Playlists** (`metadata.playlist`, from the YouTube id: `OLAK5uy_…` = album, anything else = playlist): `Playlists/<name>/001 - Title.mp3`, each song keeps its own artist (TPE1), TPE2 = `Playlists`, TALB = playlist name. `core/playlists.py` writes `<name>.m3u8` (relative names, TRCK order) after each song and after every move, delete, rename or renumber; Jellyfin imports it as a real playlist (checked with 10.11.10). Playlists are never listed in « À remplir »; the `.m3u8` goes into the member ZIP.
 - Places files as `Artist/Album/Title.mp3` (primary artist folder), duplicate-safe with `(n)` suffixes. MP3 only.
 - Featuring detection — `feat./ft./featuring` parsed out of the title, re-appended as `(feat. X)`, and featured artists added to the TPE1 list.
 - ID3 tags (Mutagen): `TIT2`, `TPE1` **multi-value**, `TPE2` album artist (always set, single value — Jellyfin grouping key), `TALB`, `TDRC`, `TRCK` as `n/total`, `APIC` embedded cover.

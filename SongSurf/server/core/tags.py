@@ -5,6 +5,8 @@ import logging
 import threading
 from pathlib import Path
 
+from core.fsfilter import PLAYLISTS_DIR
+
 logger = logging.getLogger('songsurf')
 
 def _retarget_artists(artists: list[str], old_artist: str | None, new_artist: str) -> list[str]:
@@ -30,7 +32,8 @@ def _sync_mp3_tags(file_path: Path, music_dir: Path, old_artist: str | None = No
     Structure assumed:
       Artist/Album/song.mp3  →  TALB = Album, TPE2 = Artist, TPE1 : artiste
                                 principal remplacé (featurings gardés)
-      Album/song.mp3         →  TALB = Album  (playlist mode)
+      Album/song.mp3         →  TALB = Album  (ancien rangement)
+      Playlists/Nom/song.mp3 →  comme un album, mais TPE1 ne change pas
     `old_artist` = dossier artiste d'origine (None si inconnu).
     """
     if file_path.suffix.lower() != '.mp3':
@@ -52,7 +55,8 @@ def _sync_mp3_tags(file_path: Path, music_dir: Path, old_artist: str | None = No
         if artist:
             current = [str(a).strip() for a in (audio.tags['TPE1'].text if 'TPE1' in audio.tags else [])
                        if str(a).strip()]
-            audio.tags['TPE1'] = TPE1(encoding=3, text=_retarget_artists(current, old_artist, artist))
+            if artist != PLAYLISTS_DIR:
+                audio.tags['TPE1'] = TPE1(encoding=3, text=_retarget_artists(current, old_artist, artist))
             audio.tags['TPE2'] = TPE2(encoding=3, text=artist)
         audio.tags['TALB'] = TALB(encoding=3, text=album)
         audio.save()

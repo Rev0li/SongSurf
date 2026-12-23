@@ -4,7 +4,7 @@
 	import { api } from '#lib/api.js';
 	import { openSheet } from '#lib/ui/sheets.js';
 	import {
-		tree, treeLoaded, todo, findAlbum, artistUrl, coverUrl, LIBRARY_URL,
+		tree, treeLoaded, todo, findAlbum, artistUrl, coverUrl, LIBRARY_URL, PLAYLISTS_DIR,
 		sortByTrck, trackNum, trackMissing, songTitle, plural, pastedImage,
 	} from '#lib/library/data.js';
 	import { albumMenu, trackMenu, changeAlbumCover } from '#lib/library/actions.js';
@@ -85,7 +85,7 @@
 			<div class="cover" data-vt="album:{path}"><Cover src={coverUrl(path)} label={located.album.name} radius={16} /></div>
 			<h1>{located.album.name}</h1>
 			{#if located.artist}<a class="link-btn" href={artistUrl(located.artist.path)}>{located.artist.name}</a>{/if}
-			<p class="why">{year || 'Année inconnue'} · {plural(located.album.songs?.length ?? 0, 'titre')}{genre ? ` · ${genre.split(/\s*;\s*/).join(' · ')}` : ''}</p>
+			<p class="why">{albumArtist === PLAYLISTS_DIR ? '' : `${year || 'Année inconnue'} · `}{plural(located.album.songs?.length ?? 0, 'titre')}{genre && albumArtist !== PLAYLISTS_DIR ? ` · ${genre.split(/\s*;\s*/).join(' · ')}` : ''}</p>
 			<div class="actions">
 				{#if inTodo}
 					<button type="button" class="rv-pill gel sm with-ico" onclick={() => openSheet('fill', { albums: [path], onChanged: reload })}>
@@ -103,7 +103,7 @@
 			{#each rows as t (t.path)}
 				<TrackRow
 					title={titleOf(t)} sub={subOf(t)} num={isNaN(trackNum(t)) ? '–' : trackNum(t)}
-					missing={tracks ? trackMissing(t) : []}
+					missing={tracks && albumArtist !== PLAYLISTS_DIR ? trackMissing(t) : []}
 					onOpen={() => openSheet('editTrack', { path: t.path, onSaved: reload })}
 					onMenu={() => trackMenu({ path: t.path, title: titleOf(t), sub: located.album.name, albumPath: path, onChanged: reload })}
 				/>
