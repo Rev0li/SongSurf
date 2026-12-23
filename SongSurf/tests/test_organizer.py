@@ -52,6 +52,29 @@ class TestDetectFeaturing:
         assert r['has_feat']
         assert len(r['feat_artists']) == 2
 
+    @pytest.mark.parametrize('title', [
+        'Left Behind', 'Defeat the Enemy', 'Soft Cell', 'Gift of Life', '6 ft Deep', 'Feat. of Strength'])
+    def test_word_containing_ft_is_not_a_featuring(self, organizer, title):
+        r = organizer.detect_featuring(title, 'X')
+        assert r['clean_title'] == title and not r['has_feat']
+
+    @pytest.mark.parametrize('title, clean, feats', [
+        ('Song ft. Drake',                    'Song',          ['Drake']),
+        ('Song ft Drake',                     'Song',          ['Drake']),
+        ('Song feat. Jay-Z - Remix',          'Song - Remix',  ['Jay-Z']),
+        ('Song (feat. Brandy)',               'Song',          ['Brandy']),
+        ('Song (feat. C, B & A) [Live]',      'Song [Live]',   ['C', 'B', 'A']),
+        ('Song (Remix) [FEAT. A and B]',      'Song (Remix)',  ['A', 'B']),
+    ])
+    def test_featuring_forms_and_order(self, organizer, title, clean, feats):
+        r = organizer.detect_featuring(title, 'X')
+        assert (r['clean_title'], r['feat_artists']) == (clean, feats)
+
+    def test_known_band_in_featuring_stays_whole(self, organizer):
+        r = organizer.detect_featuring('Song (feat. Drake, Earth, Wind & Fire & Zed)', 'X',
+                                       ['X', 'Earth, Wind & Fire', 'Drake'])
+        assert r['feat_artists'] == ['Drake', 'Earth, Wind & Fire', 'Zed']
+
     def test_main_artist_unchanged(self, organizer):
         r = organizer.detect_featuring('Song (feat. Guest)', 'Main Artist')
         assert r['main_artist'] == 'Main Artist'

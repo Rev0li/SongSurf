@@ -56,7 +56,7 @@ Songs in playlist extraction carry: `{title, artist, artists[], url, id, duratio
 |---|---|---|
 | `/api/prepare-zip` | POST | Starts building the ZIP of the user's whole library in the background → 202 `{status: 'building', done: 0, total}` (already building → same answer, no second build). No MP3 → 404. Admin library: 403 `{code: 'zip_disabled'}` (SSF-10) |
 | `/api/zip-status` | GET | `{status: 'idle' \| 'building' \| 'ready' \| 'error', done, total, count, size_mb, download_url?, error?}` — the frontend polls it every second. State persisted in SQLite: a ready ZIP survives a restart, a build cut by a restart becomes `error` |
-| `/api/download-zip` | GET | Streams the ZIP once `ready` (otherwise 404). **Member libraries are deleted once the whole file has been sent**; an interrupted download keeps the library and the `ready` ZIP (SSF-14). Admin library: 403 `zip_disabled`, never exported nor deleted (role, music root and mount points checked) |
+| `/api/download-zip` | GET | Streams the ZIP once `ready` (otherwise 404). **The exported songs are deleted once the whole file has been sent** (songs added after the build are kept); an interrupted download keeps the library and the `ready` ZIP (SSF-14). Admin library: 403 `zip_disabled`, never exported nor deleted (role, music root and mount points checked) |
 
 ### Library
 
@@ -82,8 +82,8 @@ Songs in playlist extraction carry: `{title, artist, artists[], url, id, duratio
 | `/api/library/album-status` | GET | `?folder_path=<artist>` → per-album tag completeness `[{path, name, tracks, missing: {genre, year, track_number}, genres: [distinct TCON values], complete}]` (powers the artist-view badges + prefills the artist genre field) |
 | `/api/library/renumber-album` | POST | **Admin only** (SSF-13). `{folder_path, paths: [ordered]}` → writes TRCK `i/total` on the whole album. `paths` must cover every MP3 of the folder exactly once |
 | `/api/library/set-artist-genre` | POST | **Admin only** (SSF-13). `{folder_path: <artist>, genre}` → overwrites TCON on every MP3 under the artist folder (all albums, recursive). `genre` accepts `;`-separated multi-values → `{updated, errors[]}` |
-| `/api/library/album-cover/upload` | POST | form `folder_path` + `image` → `cover.jpg` only |
-| `/api/library/artist-cover/upload` | POST | form `folder_path` + `image` → `folder.jpg` |
+| `/api/library/album-cover/upload` | POST | form `folder_path` + `image` (converted to JPEG, unreadable → 400) → `cover.jpg` only |
+| `/api/library/artist-cover/upload` | POST | form `folder_path` + `image` (converted to JPEG, unreadable → 400) → `folder.jpg` |
 | `/api/library/audit/artist` | GET | **Admin only** (expert tool, SSF-13 ; 403 `admin_only` for members). `?path=<artist folder>` → metadata audit report: per-album iTunes comparison (genre, year, album artist, track numbers, TPE1/TPE2 coherence) with actionable `recommendations` (`{id, field, proposed, current, reason, changes: [{path, value}]}`) and informational `warnings`. Missing TRCK values are matched against the official iTunes tracklist (unambiguous title matches only). Nothing is written |
 | `/api/library/audit/apply` | POST | **Admin only** (SSF-13). `{changes: [{path, field, value}]}` → writes the approved recommendations via the shared ID3 writer → `{applied, errors[]}` |
 
@@ -140,7 +140,7 @@ SQLite (`/data/state/songsurf.db`, WAL), one connection behind a lock. At open, 
 | `extract_playlist_metadata(url)` | `extract_flat` run → playlist metadata + per-song list (see API above). Artist fallbacks: album_artist → artist → first song → title pattern |
 | `download(url, metadata)` | bestaudio → MP3 (FFmpeg `preferredquality 0`), staged in temp, cache-aware (reuses an existing temp file) |
 | `get_progress()` | Serialized `DownloadProgress` state |
-| `_artist_list(info_artists, fallback)` / `_split_artists(s)` | Artist list normalization (yt-dlp list preferred; split on `&`/`,`/`et`/`and`/`/`; strips ` - Topic`; deduped) |
+| `_artist_list(info_artists, channel, text)` / `_split_artists(s)` | Artist names, most reliable source first: yt-dlp list (entries never split, so `AC/DC` stays whole), channel name (one artist, ` - Topic` stripped), free text split as a last resort; deduped |
 | `_primary_artist(s)` | First artist of the list (names the folder) |
 | `_detect_type(url)` | `'song'` / `'playlist'` from URL shape (`v=`, `list=`, `/browse/`) |
 | `_cookies_opts(cookiefile)` | Adds the owner's `cookiefile` when it exists (passed by `extract_metadata` / `extract_playlist_metadata` / `download`) |
@@ -152,7 +152,7 @@ SQLite (`/data/state/songsurf.db`, WAL), one connection behind a lock. At open, 
 | Method | Description |
 |---|---|
 | `organize(file_path, metadata)` | Featuring detection → `Artist/Album/Title.mp3` placement (duplicate-safe) → `_update_tags` → `cover.jpg`. `metadata`: `{artist, artists[], album_artist, album, title, year, track_number, track_total}` |
-| `detect_featuring(title, artist)` | Parses `feat./ft./featuring` patterns → `{main_artist, feat_artists[], clean_title, has_feat}` |
+| `detect_featuring(title, artist, known)` | Parses whole-word `feat./ft./featuring`, in title order; names in `known` (yt-dlp artists) are never split → `{main_artist, feat_artists[], clean_title, has_feat}` |
 | `_update_tags(path, tags, thumbnail)` | Mutagen: TIT2, **TPE1 multi-value**, **TPE2 (album_artist or primary artist, always set)**, TALB, TDRC, **TRCK `n/total`**, APIC (cropped/resized JPEG) |
 
 ### `server/genre_lookup.py`

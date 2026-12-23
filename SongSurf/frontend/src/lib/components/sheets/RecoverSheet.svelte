@@ -74,7 +74,7 @@
 	<ol class="steps">
 		<li class={cls(0)}><span class="n">{stage > 0 ? '✓' : 1}</span><span><strong>On prépare un fichier ZIP</strong>Ça prend un moment ; tu peux fermer ce panneau en attendant.</span></li>
 		<li class={cls(1)}><span class="n">{stage > 1 ? '✓' : 2}</span><span><strong>Tu le télécharges</strong>Garde l'écran allumé jusqu'à la fin.</span></li>
-		<li class={cls(2)}><span class="n">3</span><span><strong>Ta bibliothèque SongSurf est vidée</strong>Seulement si le téléchargement est allé jusqu'au bout.</span></li>
+		<li class={cls(2)}><span class="n">3</span><span><strong>Ces titres sont retirés de SongSurf</strong>Seulement si le téléchargement est allé jusqu'au bout. Les titres ajoutés entre-temps restent.</span></li>
 	</ol>
 
 	{#if zip.status === 'loading'}
@@ -92,7 +92,7 @@
 		<div class="empty compact">
 			<Icon name="down" size={28} />
 			<h2>Téléchargement lancé</h2>
-			<p>Ton navigateur enregistre le fichier dans Téléchargements. Ta bibliothèque sera vidée une fois le fichier complet.</p>
+			<p>Ton navigateur enregistre le fichier dans Téléchargements. Les titres du ZIP seront retirés de SongSurf une fois le fichier complet.</p>
 		</div>
 		<p class="note">Si le téléchargement est coupé (réseau, téléphone verrouillé), rien n'est effacé : reviens ici et appuie sur « Récupérer le ZIP ».</p>
 	{:else if zip.status === 'error'}

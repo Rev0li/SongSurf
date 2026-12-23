@@ -25,6 +25,34 @@ import logging
 
 logger = logging.getLogger('songsurf')
 
+# « (feat. X) », « [ft. X] » : sans ambiguïté.
+_FEAT_BRACKETS = re.compile(r'[(\[]\s*(?:featuring|feat|ft)\b\.?\s*([^)\]]+)[)\]]', re.IGNORECASE)
+# « Titre feat. X » : mot entier, après un titre, jusqu'à « - », une parenthèse ou la
+# fin. « ft » sans point est refusé après un chiffre (« 6 ft Deep » = des pieds).
+_FEAT_BARE = re.compile(
+    r'(?:(?<=\S)\s+(?:featuring|feat\.?|ft\.)|(?<=[^\s\d])\s+ft)\s+(\S.*?)(?=\s+[-–—|]\s|\s*[(\[]|\s*$)',
+    re.IGNORECASE)
+
+
+def _split_feat_names(text, known=()):
+    """« A, B & C » → [A, B, C], dans l'ordre. Les noms de `known` restent entiers."""
+    found = []
+
+    def keep(name):
+        def _keep(match):
+            found.append((match.start(), name))
+            return ',' * len(match.group())  # même longueur : les positions restent justes
+        return _keep
+
+    for name in sorted({str(k).strip() for k in known if str(k).strip()}, key=lambda n: (-len(n), n)):
+        text = re.sub(rf'(?<!\w){re.escape(name)}(?!\w)', keep(name), text, flags=re.IGNORECASE)
+    pos = 0
+    for part in re.split(r'([,;&]|\s+(?:and|et)\s+)', text, flags=re.IGNORECASE):
+        if part.strip() and not re.fullmatch(r'[,;&]|and|et', part.strip(), re.IGNORECASE):
+            found.append((pos, part.strip()))
+        pos += len(part)
+    return [name for _, name in sorted(found)]
+
 
 class MusicOrganizer:
     """Organisateur de fichiers musicaux"""
@@ -34,48 +62,30 @@ class MusicOrganizer:
         self.music_dir.mkdir(exist_ok=True, parents=True)
         self.ffmpeg_bin = shutil.which('ffmpeg')
 
-    def detect_featuring(self, title, artist):
-        """
-        Detect featuring artists in title and return cleaned data
+    def detect_featuring(self, title, artist, known=()):
+        """Sépare les featurings du titre. `known` : artistes du titre donnés par
+        yt-dlp, jamais découpés (« feat. Earth, Wind & Fire » reste un seul nom).
 
-        Returns:
-            dict: {
-                'main_artist': str,
-                'feat_artists': list,
-                'clean_title': str,
-                'has_feat': bool
-            }
+        Returns: {main_artist, feat_artists (ordre du titre), clean_title, has_feat}
         """
-        # Patterns to detect featuring
-        feat_patterns = [
-            r'\(feat\.?\s+([^)]+)\)',
-            r'\(ft\.?\s+([^)]+)\)',
-            r'\(featuring\s+([^)]+)\)',
-            r'\[feat\.?\s+([^\]]+)\]',
-            r'\[ft\.?\s+([^\]]+)\]',
-            r'feat\.?\s+([^-\(\[\)\]]+)',
-            r'ft\.?\s+([^-\(\[\)\]]+)',
-        ]
-
         feat_artists = []
-        clean_title = title
 
-        # Check title for featuring
-        for pattern in feat_patterns:
-            match = re.search(pattern, title, re.IGNORECASE)
-            if match:
-                feat_artist = match.group(1).strip()
-                feat_list = re.split(r'\s*(?:&|and|,)\s*', feat_artist)
-                feat_artists.extend([a.strip() for a in feat_list if a.strip()])
-                clean_title = re.sub(pattern, '', clean_title, flags=re.IGNORECASE).strip()
+        def collect(match):
+            feat_artists.extend(_split_feat_names(match.group(1), known))
+            return ' '
 
-        main_artist = artist
+        clean_title = _FEAT_BRACKETS.sub(collect, title)
+        clean_title = _FEAT_BARE.sub(collect, clean_title)
+        if feat_artists:
+            clean_title = re.sub(r'\s+', ' ', clean_title).strip()
+        else:
+            clean_title = title
 
         return {
-            'main_artist': main_artist,
-            'feat_artists': list(set(feat_artists)),
+            'main_artist': artist,
+            'feat_artists': list(dict.fromkeys(feat_artists)),
             'clean_title': clean_title,
-            'has_feat': len(feat_artists) > 0
+            'has_feat': bool(feat_artists),
         }
 
     def compute_target(self, metadata):
@@ -89,7 +99,7 @@ class MusicOrganizer:
         album      = metadata.get('album',  'Unknown Album')
         raw_title  = metadata.get('title',  'Unknown Title')
 
-        feat_info = self.detect_featuring(raw_title, raw_artist)
+        feat_info = self.detect_featuring(raw_title, raw_artist, metadata.get('artists') or ())
         artist = feat_info['main_artist']
         title  = feat_info['clean_title']
         if feat_info['has_feat']:

@@ -2,7 +2,6 @@
 Export ZIP de la bibliothèque d'un membre : préparer, suivre, télécharger.
 """
 import os
-import shutil
 import threading
 import zipfile
 from pathlib import Path
@@ -75,6 +74,29 @@ def _zip_public(state: dict | None) -> dict:
     if state['status'] == 'ready':
         out['download_url'] = '/api/download-zip'
     return out
+
+
+def _purge_exported(music_dir: Path, names: list) -> bool:
+    """Supprime les titres présents dans le ZIP, puis les dossiers restés sans MP3.
+    Un titre arrivé après la préparation du ZIP est gardé. True si tout est parti."""
+    base = music_dir.resolve()
+    for name in names:
+        f = (music_dir / name).resolve()
+        if f.is_relative_to(base):
+            f.unlink(missing_ok=True)
+    folders = sorted((d for d in music_dir.rglob('*') if d.is_dir()),
+                     key=lambda d: len(d.parts), reverse=True)
+    for d in [*folders, music_dir]:
+        if any(f.is_file() and f.suffix.lower() == '.mp3' for f in d.rglob('*')):
+            continue
+        for f in d.iterdir():
+            if not f.is_dir():      # pochettes, .owner
+                f.unlink(missing_ok=True)
+        try:
+            d.rmdir()               # jamais rmtree : refuse si un titre vient d'arriver
+        except OSError:
+            pass
+    return not music_dir.exists()
 
 
 def _build_zip(user_key: str, music_dir: Path, files: list, zip_path: Path) -> None:
@@ -161,14 +183,17 @@ def download_zip():
 
     def _after_full_export():
         try:
+            with zipfile.ZipFile(zip_path) as zf:
+                exported = zf.namelist()
             zip_path.unlink(missing_ok=True)
             queue.store.zip_delete(key)
             # Bibliothèque membre = temporaire, supprimée après export. Jamais le
             # dossier admin ni la racine : refusés en amont, revérifiés ici (SSF-10).
-            purged = not _zip_forbidden(user, music_dir) and music_dir.exists()
-            if purged:
-                shutil.rmtree(music_dir, ignore_errors=True)
-                logger.info(f"🗑️ Bibliothèque supprimée post-ZIP [{key[:8]}]")
+            # Seuls les titres du ZIP partent : ceux arrivés depuis restent.
+            purged = False
+            if not _zip_forbidden(user, music_dir) and music_dir.exists():
+                purged = _purge_exported(music_dir, exported)
+                logger.info(f"🗑️ {len(exported)} titre(s) exporté(s) supprimé(s) post-ZIP [{key[:8]}]")
             events_client.emit(
                 'zip_export',
                 pseudo=_pseudo,

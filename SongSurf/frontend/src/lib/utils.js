@@ -3,9 +3,11 @@ export function asText(value, fallback = '') {
 	return v || fallback;
 }
 
+// Le serveur a déjà séparé les artistes : seul « ; » (saisi à la main) sépare ici.
+// Couper sur « , » ou « & » casserait « Earth, Wind & Fire ».
 export function primaryArtist(value) {
 	const str = asText(value, 'Unknown Artist');
-	const parts = str.split(/\s*(?:,|;|\||&|\band\b|\bet\b|\/)\s*/i).filter(Boolean);
+	const parts = str.split(';').map((p) => p.trim()).filter(Boolean);
 	return parts[0] || str;
 }
 
