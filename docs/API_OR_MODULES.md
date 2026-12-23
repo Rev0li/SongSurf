@@ -12,8 +12,8 @@ Reference generated from the current code (`server/app.py`, `server/auth/`, `ser
 
 | Endpoint | Method | Description |
 |---|---|---|
-| `/ping` | GET | Healthcheck (no auth) — used by the Docker healthcheck |
-| `/api/me` | GET | `{sub, uid, role, pseudo, home_url}` of the current user (`home_url` = portal member space, for the shared bar; `pseudo` = exact portal pseudo, shown in the header; `uid` = portal UUID, the storage key) |
+| `/ping` | GET | Healthcheck (no auth), `{status, version, timestamp}` — used by the Docker healthcheck |
+| `/api/me` | GET | `{sub, uid, role, pseudo, home_url, version}` of the current user (`home_url` = portal member space, for the shared bar; `pseudo` = exact portal pseudo, shown in the header; `uid` = portal UUID, the storage key) |
 | `/api/status` | GET | Download progress, queue size, batch progress, caller's daily counter, `is_mine`, `worker` |
 
 **`GET /api/status` — response:**

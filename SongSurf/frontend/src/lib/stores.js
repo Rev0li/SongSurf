@@ -1,6 +1,6 @@
 import { writable, derived } from 'svelte/store';
 
-export const user = writable(null); // { sub, uid, role, pseudo, home_url }
+export const user = writable(null); // { sub, uid, role, pseudo, home_url, version }
 
 export const downloadStatus = writable({
 	in_progress: false,

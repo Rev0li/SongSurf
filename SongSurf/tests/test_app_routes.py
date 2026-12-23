@@ -131,6 +131,18 @@ def test_ssf03_missing_or_invalid_portal_id_rejected(flask_setup):
         assert r.status_code == 401, uid
 
 
+def test_version(flask_setup):
+    # Un seul numéro pour le serveur et le site (SSF-08)
+    import json
+    from pathlib import Path
+    from core import config
+    c, *_ = flask_setup
+    package = Path(__file__).resolve().parent.parent / 'frontend' / 'package.json'
+    assert json.loads(package.read_text())['version'] == config.VERSION
+    assert c.get('/ping').get_json()['version'] == config.VERSION
+    assert c.get('/api/me', headers=auth_headers()).get_json()['version'] == config.VERSION
+
+
 # ── /ping: no auth required ───────────────────────────────────────────────────
 
 def test_ping_no_auth(flask_setup):
