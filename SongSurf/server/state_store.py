@@ -6,7 +6,8 @@ Survit aux redémarrages :
   - la file de téléchargement (un titre = une ligne, regroupés par job = album) ;
   - le pointeur du round-robin (quel utilisateur a été servi en dernier) ;
   - les compteurs journaliers par utilisateur ;
-  - l'état des exports ZIP par utilisateur.
+  - l'état des exports ZIP par utilisateur ;
+  - l'historique des ajouts par utilisateur (terminés, déjà présents, échecs).
 
 Les utilisateurs sont identifiés par leur clé de stockage (UUID du portail).
 Une seule connexion partagée, protégée par un verrou : le trafic est faible
@@ -52,7 +53,23 @@ CREATE TABLE IF NOT EXISTS zip_exports (
     error      TEXT    NOT NULL DEFAULT '',
     updated_at TEXT    NOT NULL
 );
+
+CREATE TABLE IF NOT EXISTS history (
+    id         INTEGER PRIMARY KEY AUTOINCREMENT,
+    user_key   TEXT NOT NULL,
+    status     TEXT NOT NULL,          -- done | skipped | error
+    title      TEXT NOT NULL,
+    artist     TEXT NOT NULL,
+    album      TEXT NOT NULL,
+    file_path  TEXT NOT NULL,
+    error      TEXT NOT NULL,
+    retry_json TEXT NOT NULL,          -- de quoi relancer un échec, '' sinon
+    created_at TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_history_user ON history (user_key, id);
 """
+
+MAX_HISTORY = 500   # entrées gardées par utilisateur
 
 ZIP_INTERRUPTED_MSG = "Export interrompu par un redémarrage, relance-le."
 
@@ -232,6 +249,18 @@ class StateStore:
         with self._lock:
             self._db.execute('DELETE FROM queue_items WHERE id = ?', (item_id,))
 
+    def cancel_job(self, user_key: str, job_id: int) -> tuple:
+        """Retire de la file les titres en attente d'un job de l'utilisateur.
+        Retourne (nombre retiré, id du titre en cours de ce job ou None)."""
+        with self._lock:
+            removed = self._db.execute(
+                "DELETE FROM queue_items WHERE user_key = ? AND job_id = ? AND status = 'pending'",
+                (user_key, job_id)).rowcount
+            active = self._db.execute(
+                "SELECT id FROM queue_items WHERE user_key = ? AND job_id = ? AND status = 'active'",
+                (user_key, job_id)).fetchone()
+        return removed, active[0] if active else None
+
     def _pending_order(self) -> list:
         """Sous self._lock."""
         items = self._db.execute(
@@ -239,6 +268,55 @@ class StateStore:
         ).fetchall()
         last = self._db.execute("SELECT value FROM meta WHERE key = 'rr_last_user'").fetchone()
         return round_robin_order([(r['id'], r['user_key']) for r in items], last[0] if last else None)
+
+    # ── Historique ────────────────────────────────────────────────────────────
+
+    def history_add(self, user_key: str, status: str, metadata: dict, file_path: str = '',
+                    error: str = '', retry: dict | None = None) -> None:
+        m = metadata or {}
+        with self._lock:
+            self._db.execute(
+                'INSERT INTO history (user_key, status, title, artist, album, file_path, error, retry_json, created_at) '
+                'VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)',
+                (user_key, status, str(m.get('title') or ''), str(m.get('album_artist') or m.get('artist') or ''),
+                 str(m.get('album') or ''), file_path, error,
+                 json.dumps(retry, ensure_ascii=False) if retry else '', _now()))
+            self._db.execute(
+                'DELETE FROM history WHERE user_key = ? AND id <= '
+                '(SELECT id FROM history WHERE user_key = ? ORDER BY id DESC LIMIT 1 OFFSET ?)',
+                (user_key, user_key, MAX_HISTORY))
+
+    def history_list(self, user_key: str) -> list:
+        """Le plus récent d'abord. Les données de relance restent côté serveur."""
+        with self._lock:
+            rows = self._db.execute(
+                "SELECT id, status, title, artist, album, file_path, error, retry_json != '' AS can_retry, "
+                'created_at FROM history WHERE user_key = ? ORDER BY id DESC', (user_key,)).fetchall()
+        return [{**dict(r), 'can_retry': bool(r['can_retry'])} for r in rows]
+
+    def history_last_id(self, user_key: str) -> int:
+        """Change à chaque nouvelle entrée : dit au site quand recharger la liste."""
+        with self._lock:
+            return self._db.execute('SELECT COALESCE(MAX(id), 0) FROM history WHERE user_key = ?',
+                                    (user_key,)).fetchone()[0]
+
+    def history_retries(self, user_key: str, ids: list) -> list:
+        """[(id, données de relance)] dans l'ordre d'origine."""
+        wanted = set(ids)
+        with self._lock:
+            rows = self._db.execute(
+                "SELECT id, retry_json FROM history WHERE user_key = ? AND retry_json != '' ORDER BY id",
+                (user_key,)).fetchall()
+        return [(r['id'], json.loads(r['retry_json'])) for r in rows if r['id'] in wanted]
+
+    def history_delete(self, user_key: str, ids: list | None) -> None:
+        """ids=None → tout l'historique de l'utilisateur."""
+        with self._lock:
+            if ids is None:
+                self._db.execute('DELETE FROM history WHERE user_key = ?', (user_key,))
+            else:
+                self._db.executemany('DELETE FROM history WHERE user_key = ? AND id = ?',
+                                     [(user_key, i) for i in ids])
 
     # ── Valeurs diverses (table meta) ─────────────────────────────────────────
 

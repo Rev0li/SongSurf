@@ -1,81 +1,53 @@
 <script>
 	// « En cours » (SSF-13) : une ligne par ajout — un album = une seule ligne
 	// « 3 / 12 titres » avec sa barre —, puis les échecs (Réessayer) et les
-	// terminés de la session, regroupés par album (Voir dans Ma musique).
+	// terminés des dernières 24 h, regroupés par album ; tout le reste dans « Historique ».
 	import { goto } from '$app/navigation';
-	import { api } from '#lib/api.js';
-	import { addToast } from '#lib/stores.js';
-	import { myDownloads, dlHistory, removeHistory, clearDoneHistory } from '#lib/downloads.js';
+	import { confirmAction } from '#lib/stores.js';
+	import { myDownloads, dlHistory, groupHistory, albumKey, albumOf, historyLabel, retryHistory, deleteHistory, cancelDownload } from '#lib/downloads.js';
 	import { albumUrl } from '#lib/library/data.js';
-	import { asText, primaryArtist } from '#lib/utils.js';
+	import { openSheet } from '#lib/ui/sheets.js';
+	import { primaryArtist } from '#lib/utils.js';
 	import Icon from '../ui/Icon.svelte';
 	import Cover from '../ui/Cover.svelte';
 
-	const albumKey = (artist, album) => `${primaryArtist(artist ?? '').toLowerCase()}|${asText(album).toLowerCase()}`;
-
-	// Entrées de l'historique d'un même album = un groupe (ordre : le plus récent d'abord)
-	function groupHistory(list) {
-		const groups = new Map();
-		for (const h of list) {
-			const k = h.album ? albumKey(h.artist, h.album) : h.key;
-			if (!groups.has(k)) groups.set(k, { key: k, album: h.album, artist: primaryArtist(h.artist), items: [] });
-			groups.get(k).items.push(h);
-		}
-		return [...groups.values()];
-	}
+	const MAX_GROUPS = 5;             // par type ; le reste est dans l'historique
+	const RECENT_MS = 24 * 3600 * 1000;
 
 	let d = $derived($myDownloads);
 	// Un album encore en cours n'apparaît pas aussi dans les terminés
 	let busyAlbums = $derived(new Set(d.jobs.filter((j) => j.isAlbum).map((j) => albumKey(j.artist, j.album))));
-	let errors = $derived(groupHistory($dlHistory.filter((h) => h.status === 'error')));
-	let done = $derived(groupHistory($dlHistory.filter((h) => h.status === 'done' && !busyAlbums.has(albumKey(h.artist, h.album)))));
-	let hasDone = $derived($dlHistory.some((h) => h.status === 'done'));
-	let hasAny = $derived(d.active || $dlHistory.length > 0);
+	let failed = $derived($dlHistory.filter((h) => h.status === 'error'));
+	let allErrors = $derived(groupHistory(failed));
+	let errors = $derived(allErrors.slice(0, MAX_GROUPS));
+	let done = $derived(groupHistory($dlHistory.filter((h) => h.status !== 'error'
+		&& Date.now() - new Date(h.created_at).getTime() < RECENT_MS
+		&& !busyAlbums.has(albumKey(h.artist, h.album)))).slice(0, MAX_GROUPS));
+	let hasAny = $derived(d.active || errors.length > 0 || done.length > 0);
 
-	let retrying = $state('');
-
-	async function retryOne(h) {
-		const m = h.metadata ?? {};
-		await api.download({
-			url: h.url, title: m.title, artist: m.artist, album: m.album, year: m.year ?? '',
-			track_number: m.track_number ?? '', album_artist: m.album_artist ?? '', artists: m.artists ?? [],
-		});
-		removeHistory(h.key);
+	let retrying = $state(false);
+	async function retry(items) {
+		if (retrying) return;
+		retrying = true;
+		await retryHistory(items);
+		retrying = false;
 	}
 
-	async function retry(g) {
-		const items = g.items.filter((h) => h.url);
-		if (!items.length || retrying) return;
-		retrying = g.key;
-		let ok = 0;
-		try {
-			for (const h of items) { await retryOne(h); ok += 1; }
-			addToast(ok > 1 ? `${ok} titres relancés.` : `« ${items[0].title} » relancé.`, 'info');
-		} catch (e) {
-			addToast(e.message || 'Impossible de relancer.', 'error', 8000);
-		} finally {
-			retrying = '';
+	async function stop(j) {
+		if (j.isAlbum) {
+			const ok = await confirmAction({
+				title: `Arrêter « ${j.album || j.title} » ?`,
+				message: 'Les titres déjà téléchargés restent dans Ma musique.',
+				confirmLabel: 'Arrêter', cancelLabel: 'Continuer', danger: true,
+			});
+			if (!ok) return;
 		}
+		cancelDownload(j.jobId);
 	}
 
-	function forget(g) {
-		for (const h of g.items) removeHistory(h.key);
-	}
-
-	// Chemin « Artiste/Album/Titre.mp3 » → page de l'album
 	function see(g) {
-		const h = g.items.find((x) => x.filePath) ?? g.items[0];
-		const parts = (h.filePath ?? '').split('/');
-		if (parts.length >= 3) goto(albumUrl(parts.slice(0, -1).join('/')));
-		else goto('/library');
-	}
-
-	function doneLabel(g) {
-		const n = g.items.length;
-		const skipped = g.items.filter((h) => h.skipped).length;
-		if (n === 1) return skipped ? 'Déjà dans ta bibliothèque' : 'Ajouté à Ma musique';
-		if (skipped === n) return `${n} titres déjà dans ta bibliothèque`;
-		return `${n - skipped} titres ajoutés${skipped ? `, ${skipped} déjà là` : ''}`;
+		const album = albumOf(g);
+		goto(album ? albumUrl(album) : '/library');
 	}
 
 	function waitLabel(j, i) {
@@ -88,7 +60,7 @@
 	<section class="dl" aria-labelledby="dl-title">
 		<h2 class="sec-title" id="dl-title">
 			En cours {#if d.count > 0}<span class="count-pill">{d.count}</span>{/if}
-			{#if hasDone}<button class="link-btn small right" type="button" onclick={clearDoneHistory}>Effacer les terminés</button>{/if}
+			{#if $dlHistory.length > 0}<button class="link-btn small right" type="button" onclick={() => openSheet('history')}>Historique</button>{/if}
 		</h2>
 
 		{#if d.waitingOther}
@@ -111,7 +83,10 @@
 							<div class="bar" aria-hidden="true"><i style="width:{j.percent}%"></i></div>
 						{/if}
 					</div>
-					{#if j.active || j.done > 0}<span class="pct">{Math.floor(j.percent)} %</span>{/if}
+					<div class="end">
+						{#if j.active || j.done > 0}<span class="pct">{Math.floor(j.percent)} %</span>{/if}
+						<button class="rv-icon-btn" type="button" onclick={() => stop(j)} aria-label="Arrêter {j.isAlbum ? j.album || j.title : j.title}"><Icon name="close" size={16} /></button>
+					</div>
 				</li>
 			{/each}
 			{#each errors as g (g.key)}
@@ -121,14 +96,14 @@
 					<div class="txt">
 						<div class="t">{many ? g.album : g.items[0].title}</div>
 						<div class="s">{g.artist}</div>
-						<div class="s error">{many ? `${g.items.length} titres en échec : ${g.items[0].error}` : `Échec : ${g.items[0].error}`}</div>
+						<div class="s error">{historyLabel(g)}</div>
 						<div class="acts">
-							{#if g.items.some((h) => h.url)}
-								<button class="rv-pill sm with-ico" type="button" onclick={() => retry(g)} disabled={!!retrying}>
+							{#if g.items.some((h) => h.can_retry)}
+								<button class="rv-pill sm with-ico" type="button" onclick={() => retry(g.items)} disabled={retrying}>
 									<Icon name="retry" size={16} />{many ? 'Tout réessayer' : 'Réessayer'}
 								</button>
 							{/if}
-							<button class="rv-pill sm" type="button" onclick={() => forget(g)}>Retirer</button>
+							<button class="rv-pill sm" type="button" onclick={() => deleteHistory(g.items)}>Retirer</button>
 						</div>
 					</div>
 				</li>
@@ -140,13 +115,20 @@
 					<div class="txt">
 						<div class="t">{many ? g.album : g.items[0].title}</div>
 						<div class="s">{g.artist}</div>
-						<div class="s ok">{doneLabel(g)}</div>
+						<div class="s ok">{historyLabel(g)}</div>
 					</div>
 					<button class="rv-pill sm" type="button" onclick={() => see(g)}>Voir</button>
 				</li>
 			{/each}
 		</ul>
+		{#if allErrors.length > 1}
+			<button class="rv-pill with-ico self-start" type="button" onclick={() => retry(failed)} disabled={retrying}>
+				<Icon name="retry" size={16} />Relancer les {failed.length} échecs
+			</button>
+		{/if}
 	</section>
+{:else if $dlHistory.length > 0}
+	<button class="link-btn small center" type="button" onclick={() => openSheet('history')}>Voir l'historique</button>
 {/if}
 
 <style>
@@ -163,6 +145,9 @@
 	.s.ok { color: var(--rv-success-ink); }
 	.s.now { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 	.bar { margin-top: 6px; }
+	.end { display: flex; align-items: center; gap: 4px; }
+	.self-start { align-self: flex-start; margin-top: 6px; }
+	.center { align-self: center; }
 	.acts { display: flex; align-items: center; gap: var(--s2); margin-top: 6px; }
 	.with-ico { display: inline-flex; align-items: center; gap: 6px; }
 </style>

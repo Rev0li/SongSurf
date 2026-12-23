@@ -136,13 +136,14 @@ class YouTubeDownloader:
         with yt_dlp.YoutubeDL(ydl_opts) as ydl:
             ydl.extract_info(url, download=True)
 
-    def download(self, url, metadata, cookiefile=None):
+    def download(self, url, metadata, cookiefile=None, cancelled=None):
         """
         Télécharge une vidéo YouTube en MP3.
 
         Args:
             url (str): URL YouTube ou YouTube Music
             metadata (dict): {artist, album, title, year}
+            cancelled (callable): vrai → le téléchargement s'interrompt
 
         Returns:
             dict: {success, file_path, error}
@@ -172,10 +173,15 @@ class YouTubeDownloader:
             self.progress.status = 'downloading'
             self.progress.phase  = 'downloading'
 
+            def hook(d):
+                if cancelled and cancelled():
+                    raise yt_dlp.utils.DownloadCancelled('Arrêté par l\'utilisateur')
+                self.progress.update(d)
+
             # Sous verrou : évite deux yt-dlp concurrents sur le même outtmpl.
             with self._temp_lock:
                 if not downloaded_file.exists():
-                    self._download_to_temp(url, temp_filename, progress_hook=self.progress.update,
+                    self._download_to_temp(url, temp_filename, progress_hook=hook,
                                             cookiefile=cookiefile)
 
             if not downloaded_file.exists():

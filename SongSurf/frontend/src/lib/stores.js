@@ -5,8 +5,7 @@ export const user = writable(null); // { sub, uid, role, pseudo }
 export const downloadStatus = writable({
 	in_progress: false,
 	current_download: null,
-	last_completed: null,
-	last_error: null,
+	history_last_id: 0,
 	progress: null,
 	queue_size: 0,
 	batch_active: false,

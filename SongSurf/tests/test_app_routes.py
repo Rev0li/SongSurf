@@ -1458,7 +1458,8 @@ def _wait_request(c, headers, rid):
 
 
 @pytest.mark.parametrize('extracted, limit, expected', [
-    ({'success': False, 'error': 'ERROR: [youtube] abc: Video unavailable'}, 50, 'Video unavailable'),
+    ({'success': False, 'error': 'ERROR: [youtube] abc: Video unavailable'}, 50, 'pas disponible sur YouTube'),
+    ({'success': False, 'error': 'ERROR: [youtube] a-b: Autre raison'}, 50, 'Autre raison'),
     ({'success': True, 'songs': []}, 50, 'Aucun titre'),
     ({'success': True, 'songs': [{'url': 'u', 'title': str(i)} for i in range(4)]}, 3, '4 demandés'),
     ({'success': True, 'songs': [{'url': 'u', 'title': 'ok'}]}, 50, None),
@@ -1489,4 +1490,121 @@ def test_queue_direct_reports_its_result(flask_setup, extracted, limit, expected
         assert 'redémarrage' in other['requests'][rid]['error']
     finally:
         core_queue._last_error_by_user.pop(uid, None)
+        _drain_queue(app_mod)
+
+
+# ── Historique ────────────────────────────────────────────────────────────────
+
+def test_history_records_retries_and_stays_private(flask_setup):
+    c, _, _, app_mod = flask_setup
+    _drain_queue(app_mod)
+    uid, h = uid_for('hist'), auth_headers(sub='hist')
+    give_cookies(app_mod, uid)
+    core_queue.store.history_delete(uid, None)
+    before = c.get('/api/status', headers=h).get_json()['history_last_id']
+    # Deux titres du même album échouent, un troisième est déjà là
+    core_queue._enqueue_job({'uid': uid}, [_queued_song('hist', 't1'), _queued_song('hist', 't2')])
+    with patch.object(core_queue.downloader, 'download', return_value={'success': False, 'error': 'boom'}):
+        while core_worker._worker_step():
+            pass
+    core_queue.store.history_add(uid, 'skipped', {'title': 't3'})
+    try:
+        entries = c.get('/api/history', headers=h).get_json()['entries']
+        assert [(e['title'], e['status'], e['can_retry']) for e in entries] == [
+            ('t3', 'skipped', False), ('t2', 'error', True), ('t1', 'error', True)]
+        assert entries[1]['error'] == 'boom' and 'retry_json' not in entries[1]
+        assert c.get('/api/status', headers=h).get_json()['history_last_id'] > before
+        ids = [e['id'] for e in entries]
+
+        # Un autre membre ne voit, ne relance et n'efface rien
+        other = auth_headers(sub='hist-other')
+        assert c.get('/api/history', headers=other).get_json()['entries'] == []
+        assert c.post('/api/history/retry', headers=other, json={'ids': ids}).status_code == 404
+        c.post('/api/history/delete', headers=other, json={'ids': ids})
+        assert len(c.get('/api/history', headers=h).get_json()['entries']) == 3
+
+        # Quota insuffisant : refus clair, les échecs restent
+        with patch.object(core_config, 'DAILY_DOWNLOAD_LIMIT', 1):
+            r = c.post('/api/history/retry', headers=h, json={'ids': ids})
+        assert r.status_code == 429 and r.get_json()['code'] == 'daily_limit'
+        assert len(c.get('/api/history', headers=h).get_json()['entries']) == 3
+
+        assert c.post('/api/history/retry', headers=h, json={'ids': ids}).get_json()['retried'] == 2
+        jobs = c.get('/api/status', headers=h).get_json()['jobs']
+        assert len(jobs) == 1 and jobs[0]['total'] == 2      # l'album repart d'un bloc
+        assert [p['title'] for p in c.get('/api/status', headers=h).get_json()['pending']] == ['t1', 't2']
+        assert [e['title'] for e in c.get('/api/history', headers=h).get_json()['entries']] == ['t3']
+        c.post('/api/history/delete', headers=h, json={'all': True})
+        assert c.get('/api/history', headers=h).get_json()['entries'] == []
+    finally:
+        core_queue._last_error_by_user.pop(uid, None)
+        core_queue.store.history_delete(uid, None)
+        _drain_queue(app_mod)
+
+
+def test_history_retries_a_link_from_the_extension(flask_setup):
+    c, _, _, app_mod = flask_setup
+    _drain_queue(app_mod)
+    uid, h = uid_for('hist-link'), auth_headers(sub='hist-link')
+    give_cookies(app_mod, uid)
+    try:
+        with patch.object(core_queue.downloader, 'extract_playlist_metadata',
+                          return_value={'success': False, 'error': 'coupure'}):
+            rid = c.post('/api/queue-direct', headers=h, json={
+                'url': 'https://music.youtube.com/browse/MPREb_x', 'album': 'Alb'}).get_json()['request_id']
+            _wait_request(c, h, rid)
+        entry = c.get('/api/history', headers=h).get_json()['entries'][0]
+        assert entry['can_retry'] and entry['title'] == 'Alb'
+        with patch.object(core_queue.downloader, 'extract_playlist_metadata',
+                          return_value={'success': True, 'songs': [{'url': 'u', 'title': 'ok'}]}):
+            assert c.post('/api/history/retry', headers=h, json={'ids': [entry['id']]}).status_code == 200
+            import time
+            for _ in range(200):
+                if core_queue.store.queued_songs(uid):
+                    break
+                time.sleep(0.02)
+        assert core_queue.store.queued_songs(uid) == 1
+        assert c.get('/api/history', headers=h).get_json()['entries'] == []
+    finally:
+        core_queue._last_error_by_user.pop(uid, None)
+        _drain_queue(app_mod)
+
+
+# ── Arrêter un ajout ──────────────────────────────────────────────────────────
+
+@pytest.mark.parametrize('when', ['download', 'conversion'])
+def test_cancel_stops_current_song_and_the_rest_of_the_album(flask_setup, when):
+    c, music, _, app_mod = flask_setup
+    _drain_queue(app_mod)
+    sub = f'cancel-{when}'
+    uid, h = uid_for(sub), auth_headers(sub=sub)
+    give_cookies(app_mod, uid)
+    core_queue._enqueue_job({'uid': uid}, [_queued_song(sub, f't{i}') for i in range(3)])
+    core_queue._enqueue_job({'uid': uid}, [{**_queued_song(sub, 'autre'), 'metadata': {
+        'artist': 'Z', 'album': 'Z', 'title': 'autre'}}])
+    job = c.get('/api/status', headers=h).get_json()['jobs'][0]
+    temp = core_queue.downloader.temp_dir / 'A - t0.mp3'
+
+    def fake_download(url, metadata, cookiefile=None, cancelled=None):
+        temp.write_bytes(b'x')
+        assert not cancelled()
+        # Un autre membre ne peut pas arrêter cet ajout
+        assert c.post('/api/cancel', headers=auth_headers(sub='intrus'), json={'job_id': job['job_id']}).status_code == 404
+        assert c.post('/api/cancel', headers=h, json={'job_id': job['job_id']}).status_code == 200
+        assert cancelled()
+        return ({'success': False, 'error': 'Arrêté'} if when == 'download'
+                else {'success': True, 'file_path': str(temp)})
+    try:
+        with patch.object(core_queue.downloader, 'download', side_effect=fake_download):
+            assert core_worker._worker_step()
+        assert not temp.exists() and not list((music / uid).rglob('*.mp3'))
+        st = c.get('/api/status', headers=h).get_json()
+        assert [j['title'] for j in st['jobs']] == ['autre']       # l'autre ajout continue
+        assert st['in_progress'] is False and st['last_error'] is None
+        assert c.get('/api/history', headers=h).get_json()['entries'] == []
+        assert core_queue.store.daily_count(uid, core_queue._today()) == 0
+        assert not core_queue.cancelled_ids
+        assert c.post('/api/cancel', headers=h, json={'job_id': job['job_id']}).status_code == 404
+    finally:
+        temp.unlink(missing_ok=True)
         _drain_queue(app_mod)

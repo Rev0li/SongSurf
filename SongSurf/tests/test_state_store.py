@@ -163,3 +163,16 @@ def test_ssf13_meta_values_survive_restart(db):
     store.meta_set('song_rate', '0.2')
     store.close()
     assert StateStore(db).meta_get('song_rate') == '0.2'
+
+
+def test_history_survives_restart_and_is_capped(db, monkeypatch):
+    import state_store
+    monkeypatch.setattr(state_store, 'MAX_HISTORY', 3)
+    store = StateStore(db)
+    store.history_add('bob', 'done', {'title': 'b'})
+    for i in range(5):
+        store.history_add('alice', 'error', {'title': f'a{i}'}, error='x', retry={'kind': 'song'})
+    store.close()
+    restarted = StateStore(db)
+    assert [e['title'] for e in restarted.history_list('alice')] == ['a4', 'a3', 'a2']
+    assert [e['title'] for e in restarted.history_list('bob')] == ['b']

@@ -1,7 +1,6 @@
 """
 Routes de l'extension Chrome : cookies YouTube, aperçu, ajout direct à la file.
 """
-import re
 import secrets
 import threading
 from collections import OrderedDict
@@ -10,6 +9,7 @@ from datetime import datetime
 from flask import Blueprint, jsonify, request
 
 from auth.provider import auth_required, get_current_user
+from core import queue
 from core.config import logger
 from core.queue import (downloader, QUEUE_FULL_MSG, _daily_limit_response, _duration, _enqueue_checked,
                         _is_valid_youtube_url, _job_owner, _last_error_by_user, _queue_full,
@@ -159,11 +159,6 @@ def _track_request(user: dict, request_id: str, status: str, error: str = '') ->
             mine.popitem(last=False)
 
 
-def _clean_error(msg: str) -> str:
-    """« ERROR: [youtube] abc: Video unavailable » → « Video unavailable »."""
-    return re.sub(r'^ERROR:\s*(?:\[[^\]]+\]\s*(?:[\w-]+:\s*)?)?', '', _friendly_download_error(str(msg)))
-
-
 def _queue_direct_async(url: str, url_mode: str, user: dict, override: dict | None = None,
                         request_id: str | None = None):
     """Daemon thread — attend un créneau d'extraction, extrait, enqueue, note le résultat."""
@@ -178,6 +173,9 @@ def _queue_direct_async(url: str, url_mode: str, user: dict, override: dict | No
                 'metadata': {'artist': meta.get('artist', ''), 'album': meta.get('album', ''),
                              'title': meta.get('title') or meta.get('album') or "Ajout depuis l'extension"},
             }
+            shown = _last_error_by_user[_user_key(user)]['metadata']
+        queue.store.history_add(_user_key(user), 'error', shown, error=error, retry={
+            'kind': 'link', 'url': url, 'url_mode': url_mode, 'override': meta})
     if request_id:
         _track_request(user, request_id, 'error' if error else 'queued', error or '')
 
@@ -199,7 +197,7 @@ def _queue_direct_extract(url: str, url_mode: str, user: dict, override: dict | 
             else:
                 result = downloader.extract_metadata(url, cookiefile=cookiefile)
                 if not result.get('success'):
-                    return _clean_error(result.get('error') or 'Analyse impossible')
+                    return _friendly_download_error(result.get('error') or 'Analyse impossible')
                 meta = result.get('metadata', {})
                 duration = meta.get('duration')
                 metadata = {
@@ -221,7 +219,7 @@ def _queue_direct_extract(url: str, url_mode: str, user: dict, override: dict | 
         else:
             result = downloader.extract_playlist_metadata(url, cookiefile=cookiefile)
             if not result.get('success'):
-                return _clean_error(result.get('error') or 'Analyse impossible')
+                return _friendly_download_error(result.get('error') or 'Analyse impossible')
             songs       = result.get('songs', [])
             if not songs:
                 return 'Aucun titre trouvé dans ce lien.'
@@ -247,8 +245,17 @@ def _queue_direct_extract(url: str, url_mode: str, user: dict, override: dict | 
             logger.info(f"📥 queue-direct ({url_mode}): {len(items)} titres — {album_name} / {artist_name}")
     except Exception as e:
         logger.error(f"❌ queue-direct async: {e}")
-        return _clean_error(e)
+        return _friendly_download_error(str(e))
     return None
+
+
+def start_queue_direct(user: dict, url: str, url_mode: str, override: dict) -> str:
+    """Lance l'analyse puis l'ajout en arrière-plan. Retourne l'id de suivi."""
+    request_id = secrets.token_hex(8)
+    _track_request(user, request_id, 'analyzing')
+    threading.Thread(target=_queue_direct_async, args=(url, url_mode, user, override, request_id),
+                     daemon=True).start()
+    return request_id
 
 
 @extension_bp.route('/api/queue-direct', methods=['POST'])
@@ -282,13 +289,7 @@ def queue_direct():
             'title':  (data.get('title')  or '').strip(),
             'year':   (data.get('year')   or '').strip(),
         }
-        request_id = secrets.token_hex(8)
-        _track_request(user, request_id, 'analyzing')
-        threading.Thread(
-            target=_queue_direct_async,
-            args=(url, url_mode, user, override, request_id),
-            daemon=True,
-        ).start()
+        request_id = start_queue_direct(user, url, url_mode, override)
 
         labels = {'song': 'chanson', 'album': 'album', 'playlist': 'playlist'}
         return jsonify({'success': True, 'type': url_mode, 'label': labels.get(url_mode, url_mode),
