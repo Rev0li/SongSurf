@@ -282,10 +282,27 @@ def library_artist_picture():
         return '', 204
 
 
+_BAD_IMAGE_MSG = 'Image illisible : utilise un fichier JPEG, PNG ou WebP.'
+
+
+def _save_as_jpeg(file, target: Path) -> bool:
+    """Enregistre l'image envoyée dans `target` (.jpg), toujours prioritaire à
+    l'affichage : un PNG gardé à côté resterait masqué. False si illisible."""
+    data = file.read()
+    if not data.startswith(b'\xff\xd8'):  # pas déjà un JPEG
+        data = MusicOrganizer(target.parent)._convert_image_bytes_to_jpeg(data)
+        if not data:
+            return False
+    tmp = target.with_name(f'.{target.stem}-{secrets.token_hex(4)}.tmp')
+    tmp.write_bytes(data)
+    tmp.replace(target)
+    return True
+
+
 @library_bp.route('/api/library/artist-cover/upload', methods=['POST'])
 @auth_required
 def upload_artist_cover():
-    """Saves uploaded image as artist.jpg in the artist folder."""
+    """Saves uploaded image (converted to JPEG) as folder.jpg in the artist folder."""
     try:
         user        = get_current_user()
         music_dir   = _user_music_dir(user)
@@ -300,10 +317,8 @@ def upload_artist_cover():
         if not folder.exists() or not folder.is_dir():
             return jsonify({'success': False, 'error': 'Dossier introuvable'}), 404
 
-        mime = file.content_type or 'image/jpeg'
-        ext  = '.jpg' if 'jpeg' in mime or 'jpg' in mime else '.png'
-        with open(folder / f'folder{ext}', 'wb') as f:
-            f.write(file.read())
+        if not _save_as_jpeg(file, folder / 'folder.jpg'):
+            return jsonify({'success': False, 'error': _BAD_IMAGE_MSG}), 400
 
         return jsonify({'success': True})
     except Exception as e:
@@ -314,7 +329,7 @@ def upload_artist_cover():
 @library_bp.route('/api/library/album-cover/upload', methods=['POST'])
 @auth_required
 def upload_album_cover():
-    """Saves uploaded image as cover.jpg in the album folder (no MP3 embedding)."""
+    """Saves uploaded image (converted to JPEG) as cover.jpg in the album folder (no MP3 embedding)."""
     try:
         user        = get_current_user()
         music_dir   = _user_music_dir(user)
@@ -329,10 +344,8 @@ def upload_album_cover():
         if not folder.exists() or not folder.is_dir():
             return jsonify({'success': False, 'error': 'Dossier introuvable'}), 404
 
-        mime = file.content_type or 'image/jpeg'
-        ext  = '.jpg' if 'jpeg' in mime or 'jpg' in mime else '.png'
-        with open(folder / f'cover{ext}', 'wb') as f:
-            f.write(file.read())
+        if not _save_as_jpeg(file, folder / 'cover.jpg'):
+            return jsonify({'success': False, 'error': _BAD_IMAGE_MSG}), 400
 
         return jsonify({'success': True})
     except Exception as e:

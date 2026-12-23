@@ -1368,3 +1368,48 @@ def test_folder_cover_ignores_directory_named_like_a_picture(flask_setup):
               headers=auth_headers(sub='nas-user'))
     assert r.status_code == 200
     assert r.data[:3] == b'\xff\xd8\xff'
+
+
+# ── Export ZIP : seuls les titres exportés sont supprimés ─────────────────────
+
+def test_zip_keeps_songs_added_after_the_build(flask_setup):
+    c, music, _, _ = flask_setup
+    h, lib = auth_headers(sub='late'), music / uid_for('late')
+    old, late, gone = lib / 'A' / 'B' / 'old.mp3', lib / 'A' / 'B' / 'late.mp3', lib / 'C' / 'D' / 'gone.mp3'
+    for f in (old, gone):
+        f.parent.mkdir(parents=True)
+        f.write_bytes(b'ID3')
+        (f.parent / 'cover.jpg').write_bytes(b'img')
+    c.post('/api/prepare-zip', headers=h)
+    assert _wait_zip(c, h)['status'] == 'ready'
+    late.write_bytes(b'ID3')
+    c.get('/api/download-zip', headers=h).get_data()
+    assert late.exists() and (late.parent / 'cover.jpg').exists()
+    assert not old.exists()
+    assert not (lib / 'C').exists()            # dossier vidé : pochette comprise
+
+
+# ── Pochettes : tout format devient le .jpg affiché ───────────────────────────
+
+@pytest.mark.parametrize('route, folder, name, view', [
+    ('album-cover',  'A/B', 'cover.jpg',  'folder-cover'),
+    ('artist-cover', 'A',   'folder.jpg', 'artist-picture'),
+])
+def test_png_upload_replaces_existing_jpg(flask_setup, route, folder, name, view):
+    import io
+    from PIL import Image
+    c, music, _, _ = flask_setup
+    h, d = auth_headers(sub='png'), music / uid_for('png') / folder
+    d.mkdir(parents=True, exist_ok=True)
+    (d / name).write_bytes(b'\xff\xd8ancienne')
+    png = io.BytesIO()
+    Image.new('RGB', (8, 8), (0, 0, 255)).save(png, 'PNG')
+    url = f'/api/library/{route}/upload'
+
+    bad = c.post(url, headers=h, data={'folder_path': folder, 'image': (io.BytesIO(b'nope'), 'x.png')})
+    assert bad.status_code == 400 and (d / name).read_bytes() == b'\xff\xd8ancienne'
+
+    ok = c.post(url, headers=h, data={'folder_path': folder, 'image': (io.BytesIO(png.getvalue()), 'x.png')})
+    assert ok.status_code == 200
+    shown = Image.open(io.BytesIO(c.get(f'/api/library/{view}?folder_path={folder}', headers=h).data))
+    assert shown.format == 'JPEG' and shown.convert('RGB').getpixel((4, 4))[2] > 200
