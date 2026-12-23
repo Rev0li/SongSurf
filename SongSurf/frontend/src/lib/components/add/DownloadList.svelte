@@ -18,6 +18,7 @@
 	// Un album encore en cours n'apparaît pas aussi dans les terminés
 	let busyAlbums = $derived(new Set(d.jobs.filter((j) => j.isAlbum).map((j) => albumKey(j.artist, j.album))));
 	let failed = $derived($dlHistory.filter((h) => h.status === 'error'));
+	let retriable = $derived(failed.filter((h) => h.can_retry));
 	let allErrors = $derived(groupHistory(failed));
 	let errors = $derived(allErrors.slice(0, MAX_GROUPS));
 	let done = $derived(groupHistory($dlHistory.filter((h) => h.status !== 'error'
@@ -95,7 +96,7 @@
 					<Cover label={g.album || g.items[0].title} size={44} />
 					<div class="txt">
 						<div class="t">{many ? g.album : g.items[0].title}</div>
-						<div class="s">{g.artist}</div>
+						<div class="s">{many ? g.items.map((h) => h.title).join(', ') : g.artist}</div>
 						<div class="s error">{historyLabel(g)}</div>
 						<div class="acts">
 							{#if g.items.some((h) => h.can_retry)}
@@ -121,9 +122,9 @@
 				</li>
 			{/each}
 		</ul>
-		{#if allErrors.length > 1}
-			<button class="rv-pill with-ico self-start" type="button" onclick={() => retry(failed)} disabled={retrying}>
-				<Icon name="retry" size={16} />Relancer les {failed.length} échecs
+		{#if allErrors.length > 1 && retriable.length > 0}
+			<button class="rv-pill with-ico self-start" type="button" onclick={() => retry(retriable)} disabled={retrying}>
+				<Icon name="retry" size={16} />{retriable.length > 1 ? `Relancer les ${retriable.length} échecs` : "Relancer l'échec"}
 			</button>
 		{/if}
 	</section>

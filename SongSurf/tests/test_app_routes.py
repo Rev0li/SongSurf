@@ -1463,7 +1463,7 @@ def _wait_request(c, headers, rid):
 
 
 @pytest.mark.parametrize('extracted, limit, expected', [
-    ({'success': False, 'error': 'ERROR: [youtube] abc: Video unavailable'}, 50, 'pas disponible sur YouTube'),
+    ({'success': False, 'error': 'ERROR: [youtube] abc: Video unavailable'}, 50, 'plus disponible sur YouTube'),
     ({'success': False, 'error': 'ERROR: [youtube] a-b: Autre raison'}, 50, 'Autre raison'),
     ({'success': True, 'songs': []}, 50, 'Aucun titre'),
     ({'success': True, 'songs': [{'url': 'u', 'title': str(i)} for i in range(4)]}, 3, '4 demandés'),
@@ -1693,3 +1693,31 @@ def test_playlist_m3u8_is_in_the_zip(flask_setup, tmp_path):
     refresh_playlist(folder)
     _build_zip('zip-pl', tmp_path / 'lib', [folder / '001 - a.mp3'], tmp_path / 'out.zip')
     assert zipfile.ZipFile(tmp_path / 'out.zip').namelist() == ['Playlists/Mix/001 - a.mp3', 'Playlists/Mix/Mix.m3u8']
+
+
+@pytest.mark.parametrize('error, replacement, downloads, status, can_retry', [
+    ('ERROR: [youtube] a: Video unavailable. This video is not available', 'https://music.youtube.com/watch?v=new', 2, 'done', False),
+    ('ERROR: [youtube] a: Video unavailable. This video is not available', None, 1, 'error', False),
+    ("ERROR: [youtube] a: Video unavailable. This content isn't available, try again later.", None, 1, 'error', True),
+    ('HTTP Error 503', None, 1, 'error', True),
+])
+def test_withdrawn_song_uses_its_current_version(flask_setup, tmp_path, error, replacement, downloads, status, can_retry):
+    """Titre retiré de YouTube : autre version si elle existe, sinon échec sans « Réessayer »."""
+    c, _, _, app_mod = flask_setup
+    h, uid = auth_headers(sub='retire'), uid_for('retire')
+    give_cookies(app_mod, uid)
+    mp3 = tmp_path / 'a.mp3'
+    _make_real_mp3(mp3)
+    calls = []
+
+    def download(url, *_, **__):
+        calls.append(url)
+        if url == replacement:
+            return {'success': True, 'file_path': str(mp3)}
+        return {'success': False, 'error': error}
+    with patch.object(core_queue.downloader, 'download', side_effect=download), \
+         patch.object(core_queue.downloader, 'find_replacement', return_value=replacement):
+        core_worker._process_song({'url': 'https://music.youtube.com/watch?v=old', 'user_key': uid, 'duration': 208,
+                                   'metadata': {'artist': 'A', 'title': f'T {error} {replacement}', 'album': 'B'}})
+    entry = c.get('/api/history', headers=h).get_json()['entries'][0]
+    assert (len(calls), entry['status'], entry['can_retry']) == (downloads, status, can_retry)

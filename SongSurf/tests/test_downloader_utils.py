@@ -229,3 +229,19 @@ def test_playlist_titles_are_cleaned(downloader, channel, title, expected):
     with patch.object(downloader, '_extract_info', return_value=info):
         s = downloader.extract_playlist_metadata('https://music.youtube.com/playlist?list=PLx')['songs'][0]
     assert (s['title'], s['artist']) == expected
+
+
+@pytest.mark.parametrize('entry,ok', [
+    ({'title': 'Restart.', 'channel': 'barnacle boi - Topic', 'duration': 208}, True),
+    ({'title': 'Barnacle Boi - Restart (Official Audio)', 'channel': 'Barnacle Boi', 'duration': 210}, True),
+    ({'title': 'barnacle boi - restart', 'channel': 'WAVY', 'duration': 208}, False),        # remis en ligne par un tiers
+    ({'title': 'Restart. (sped up)', 'channel': 'barnacle boi', 'duration': 208}, False),
+    ({'title': 'Restart.', 'channel': 'barnacle boi', 'duration': 170}, False),               # autre version
+    ({'title': 'Restart.', 'channel': 'barnacle boi', 'duration': 208, 'id': 'old'}, False),  # celle qui a échoué
+    ({'title': 'Restart.', 'channel': 'barnacle boi', 'duration': None}, False),
+])
+def test_find_replacement_is_strict(downloader, entry, ok):
+    with patch.object(downloader, '_extract_info', return_value={'entries': [{'id': 'new', **entry}]}):
+        found = downloader.find_replacement('https://music.youtube.com/watch?v=old',
+                                            {'artist': 'barnacle boi', 'title': 'Restart.'}, 208)
+    assert found == ('https://music.youtube.com/watch?v=new' if ok else None)
