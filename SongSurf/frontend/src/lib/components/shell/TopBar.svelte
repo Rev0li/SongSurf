@@ -51,9 +51,12 @@
 			{#if avatar && !imageFailed}<img src={avatar} alt="" onerror={() => { imageFailed = true; }} />{:else}{pseudo.charAt(0).toUpperCase() || '?'}{/if}
 		</button>
 		<div class="rv-menu" hidden={!open}>
-			<a href="{home}#compte" onclick={leave}>Mon compte</a>
+			<a href="{home}#mot-de-passe" onclick={leave}>Mot de passe</a>
+			<a href="{home}#avatar" onclick={leave}>Avatar</a>
 			{#if $user?.role === 'admin'}<a href="{home}#console" onclick={leave}>Console</a>{/if}
-			<a class="danger" href="{home}#deconnexion" onclick={leave}>Déconnexion</a>
+			<a href="{home}#deconnexion" onclick={leave}>Déconnexion</a>
+			<hr />
+			<a class="danger" href="{home}#supprimer" onclick={leave}>Supprimer le compte</a>
 		</div>
 	</div>
 </header>
