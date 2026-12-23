@@ -2,7 +2,7 @@
 	// « Ajouter » (SSF-13) : coller un lien YouTube Music → analyse automatique →
 	// fiche (pochette, titre, artiste, album) avec « Corriger » replié → Ajouter.
 	import { api } from '#lib/api.js';
-	import { addToast } from '#lib/stores.js';
+	import { addToast, user } from '#lib/stores.js';
 	import { asText, inferPlaylistArtist } from '#lib/utils.js';
 	import { dailyLeft } from '#lib/downloads.js';
 	import Icon from '../ui/Icon.svelte';
@@ -22,7 +22,11 @@
 	let album = $state('');
 	let year = $state('');
 
+	// Admin : garder la vidéo entière (rangée par chaîne, vue dans Jellyfin) ou le son seul
+	let video = $state(false);
+
 	let isAlbum = $derived(!!extract?.is_playlist);
+	let canVideo = $derived($user?.role === 'admin' && !isAlbum);
 	let isPlaylist = $derived(isAlbum && extract.type === 'playlist');
 	let songs = $derived(extract?.songs ?? []);
 	// Quota du jour dépassé : dit avant l'envoi (le serveur refuse aussi)
@@ -33,7 +37,7 @@
 		const link = (raw ?? '').trim();
 		if (!link || phase === 'analyzing') return;
 		url = link;
-		phase = 'analyzing'; errorMsg = ''; extract = null; fixOpen = false;
+		phase = 'analyzing'; errorMsg = ''; extract = null; fixOpen = false; video = false;
 		try {
 			const data = await api.extract(link);
 			if (!data.success) throw new Error(data.error || 'Analyse impossible.');
@@ -53,6 +57,19 @@
 			errorMsg = e.message || 'Analyse impossible.';
 			phase = 'error';
 		}
+	}
+
+	// Une vidéo garde son titre complet et sa chaîne ; un morceau, son titre et son artiste
+	function setVideo(on) {
+		video = on;
+		title = asText(on ? extract.video_title : extract.title, on ? 'Sans titre' : 'Unknown Title');
+		artist = asText(on ? extract.channel : extract.artist, on ? 'Chaîne inconnue' : 'Unknown Artist');
+	}
+
+	function length(seconds) {
+		const min = Math.round((seconds ?? 0) / 60);
+		if (min < 1) return seconds ? "moins d'une minute" : '';
+		return min < 60 ? `${min} min` : `${Math.floor(min / 60)} h ${String(min % 60).padStart(2, '0')}`;
 	}
 
 	// Bouton « Coller » : lit le presse-papiers (le navigateur demande l'autorisation
@@ -80,7 +97,7 @@
 	}
 
 	function reset() {
-		url = ''; phase = 'idle'; extract = null; errorMsg = ''; fixOpen = false;
+		url = ''; phase = 'idle'; extract = null; errorMsg = ''; fixOpen = false; video = false;
 		title = artist = album = year = '';
 	}
 
@@ -99,6 +116,12 @@
 					},
 				});
 				addToast(`${songs.length} titre${songs.length > 1 ? 's' : ''} ajouté${songs.length > 1 ? 's' : ''} à la file.`, 'info');
+			} else if (video) {
+				await api.download({
+					url: extract.url, video: true, duration: extract.duration ?? 0,
+					title: asText(title, 'Sans titre'), artist: asText(artist, 'Chaîne inconnue'),
+				});
+				addToast(`« ${asText(title, '?')} » ajoutée à la file.`, 'info');
 			} else {
 				await api.download({
 					url: extract.url,
@@ -170,12 +193,22 @@
 		<div class="fiche">
 			<Cover src={extract.thumbnail_url ?? ''} label={isAlbum ? album : title} size={72} radius={12} />
 			<div class="fiche-txt">
-				<span class="kind">{isAlbum ? `${isPlaylist ? 'Playlist' : 'Album'} · ${songs.length} titre${songs.length > 1 ? 's' : ''}` : 'Titre'}</span>
+				<span class="kind">{isAlbum ? `${isPlaylist ? 'Playlist' : 'Album'} · ${songs.length} titre${songs.length > 1 ? 's' : ''}` : video ? 'Vidéo' : 'Titre'}</span>
 				<strong>{isAlbum ? album : title}</strong>
-				<span class="why">{#if isPlaylist}Rangée dans son propre dossier{:else}{artist}{isAlbum ? '' : ` · ${album}`}{year ? ` · ${year}` : ''}{/if}</span>
+				<span class="why">{#if isPlaylist}Rangée dans son propre dossier{:else if video}{artist}{length(extract.duration) ? ` · ${length(extract.duration)}` : ''}{:else}{artist}{isAlbum ? '' : ` · ${album}`}{year ? ` · ${year}` : ''}{/if}</span>
 			</div>
 			<button class="rv-icon-btn" type="button" onclick={reset} aria-label="Annuler"><Icon name="close" /></button>
 		</div>
+
+		{#if canVideo}
+			<div class="choice">
+				<div class="seg" role="group" aria-label="Que garder ?">
+					<button type="button" class="rv-key" aria-pressed={!video} onclick={() => setVideo(false)}>Son</button>
+					<button type="button" class="rv-key" aria-pressed={video} onclick={() => setVideo(true)}>Vidéo</button>
+				</div>
+				{#if video}<span class="why">À regarder dans Jellyfin</span>{/if}
+			</div>
+		{/if}
 
 		{#if isAlbum && songs.length > 0}
 			<ol class="preview">
@@ -194,6 +227,8 @@
 				{/if}
 				{#if isPlaylist}
 				<div class="f"><label for="add-album">Nom de la playlist</label><input id="add-album" class="inp" bind:value={album} /></div>
+				{:else if video}
+				<div class="f"><label for="add-channel">Chaîne</label><input id="add-channel" class="inp" bind:value={artist} /></div>
 				{:else}
 				<div class="f">
 					<label for="add-artist">Artiste</label>
@@ -216,7 +251,7 @@
 			</p>
 		{/if}
 		<button class="rv-pill gel block big with-ico" type="button" onclick={add} disabled={submitting || overQuota}>
-			<Icon name="plus" />{submitting ? 'Envoi…' : isAlbum ? `Ajouter les ${songs.length} titres` : 'Ajouter à Ma musique'}
+			<Icon name="plus" />{submitting ? 'Envoi…' : isAlbum ? `Ajouter les ${songs.length} titres` : video ? 'Ajouter la vidéo' : 'Ajouter à Ma musique'}
 		</button>
 	</article>
 {/if}
@@ -239,6 +274,7 @@
 	.fiche-txt { flex: 1; min-width: 0; display: flex; flex-direction: column; }
 	.fiche-txt strong { font-size: 17px; overflow-wrap: anywhere; }
 	.kind { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: .6px; color: var(--rv-turq-ink); }
+	.choice { display: flex; align-items: center; gap: var(--s3); }
 	.preview { margin: 0; padding-left: 20px; color: var(--rv-muted); font-size: 14px; }
 	.more { margin-top: -8px; }
 	.fix-toggle {

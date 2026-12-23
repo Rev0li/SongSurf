@@ -85,10 +85,14 @@ export function albumOf(g) {
 	return parts.length >= 3 ? parts.slice(0, -1).join('/') : null;
 }
 
+/** Vidéo (admin) : dans Jellyfin, pas dans Ma musique. */
+export const isVideo = (g) => g.items.some((h) => h.file_path?.endsWith('.mp4'));
+
 export function historyLabel(g) {
 	const n = g.items.length;
 	if (g.status === 'error') return n > 1 ? `${n} titres en échec : ${g.items[0].error}` : `Échec : ${g.items[0].error}`;
 	const skipped = g.items.filter((h) => h.status === 'skipped').length;
+	if (isVideo(g)) return skipped ? 'Déjà dans tes vidéos' : 'Ajoutée à tes vidéos';
 	if (n === 1) return skipped ? 'Déjà dans ta bibliothèque' : 'Ajouté à Ma musique';
 	if (skipped === n) return `${n} titres déjà dans ta bibliothèque`;
 	return `${n - skipped} titre${n - skipped > 1 ? 's' : ''} ajouté${n - skipped > 1 ? 's' : ''}${skipped ? `, ${skipped} déjà là` : ''}`;

@@ -21,13 +21,34 @@ import logging
 
 logger = logging.getLogger('songsurf')
 
-# Analyses yt-dlp simultanées, tous membres confondus (site et extension) : chacune
-# lance un solveur deno de 100 à 250 Mo, une rafale a déjà saturé la RAM du NAS.
 # « (Official Music Video) », « [Official Audio] », « (Official Video Remastered) »
 _VIDEO_MENTION = re.compile(r'\s*[(\[]\s*official\b[^)\]]*\b(?:video|audio|visuali[sz]er)\b[^)\]]*[)\]]', re.IGNORECASE)
 
+# Analyses yt-dlp simultanées, tous membres confondus (site et extension) : chacune
+# lance un solveur deno de 100 à 250 Mo, une rafale a déjà saturé la RAM du NAS.
 MAX_CONCURRENT_EXTRACTIONS = 2
 _extract_slots = threading.BoundedSemaphore(MAX_CONCURRENT_EXTRACTIONS)
+
+
+# Ajout en vidéo : 1080p au plus, H.264 + AAC de préférence (lus partout sans conversion par
+# Jellyfin), chapitres et description gardés dans le MP4, miniature en .jpg à côté.
+# À qualité égale, flux HLS (m3u8) : YouTube coupe souvent les gros fichiers directs en
+# route (erreur 403), et ses morceaux se téléchargent à plusieurs.
+VIDEO_OPTS = {
+    'format': 'bv*+ba/b',
+    'format_sort': ['res:1080', 'vcodec:h264', 'proto:m3u8', 'acodec:aac'],
+    'concurrent_fragment_downloads': 4,
+    'merge_output_format': 'mp4',
+    'postprocessors': [
+        {'key': 'FFmpegThumbnailsConvertor', 'format': 'jpg', 'when': 'before_dl'},
+        # « 20240115 » serait lu comme une année par Jellyfin
+        {'key': 'MetadataParser', 'when': 'pre_process', 'actions': [
+            (yt_dlp.postprocessor.MetadataParserPP.Actions.INTERPRET,
+             '%(upload_date>%Y-%m-%d)s', '%(meta_date)s')]},
+        {'key': 'FFmpegVideoRemuxer', 'preferedformat': 'mp4'},
+        {'key': 'FFmpegMetadata'},
+    ],
+}
 
 
 class DownloadProgress:
@@ -43,24 +64,29 @@ class DownloadProgress:
         self.speed      = "0 KB/s"
         self.eta        = "0s"
         self.status     = "idle"
-        self.phase      = "idle"  # idle | downloading | converting | organizing | completed | error
+        self.phase      = "idle"  # idle | downloading | video | converting | organizing | completed | error
 
     def update(self, d):
         """Callback appelé par yt-dlp pour mettre à jour la progression"""
+        video = self.phase == 'video'   # deux fichiers : l'image, puis le son (bien plus petit)
         if d['status'] == 'downloading':
             self.status     = 'downloading'
-            self.phase      = 'downloading'
+            self.phase      = 'video' if video else 'downloading'
             self.downloaded = d.get('downloaded_bytes', 0)
             self.total      = d.get('total_bytes', 0) or d.get('total_bytes_estimate', 0)
-            if self.total > 0:
-                self.percent = int((self.downloaded / self.total) * 100)
+            # Flux HLS : la taille estimée est fausse au début, le nombre de morceaux est sûr
+            done, count = ((d.get('fragment_index') or 0, d['fragment_count']) if d.get('fragment_count')
+                           else (self.downloaded, self.total))
+            if count > 0:
+                percent = int((done / count) * 100)
+                self.percent = max(self.percent, percent) if video else percent
             speed = d.get('speed', 0)
             if speed:
                 self.speed = f"{speed / 1024:.0f} KB/s"
             eta = d.get('eta', 0)
             if eta:
                 self.eta = f"{eta}s"
-        elif d['status'] == 'finished':
+        elif d['status'] == 'finished' and not video:
             # Bytes downloaded — FFmpeg conversion starts now, not yet complete
             self.phase   = 'converting'
             self.percent = 50  # midpoint: download done, conversion in progress
@@ -98,6 +124,8 @@ class YouTubeDownloader:
     # ──────────────────────────────────────────────────────────────
 
     def _temp_filename_from_metadata(self, metadata):
+        if metadata.get('video'):   # un titre de vidéo peut dépasser la longueur permise
+            return f"video-{metadata['video']}"
         return self._clean_filename(
             f"{metadata.get('artist', 'Unknown')} - {metadata.get('title', 'Unknown')}"
         )
@@ -111,7 +139,7 @@ class YouTubeDownloader:
             return {'cookiefile': str(cookiefile)}
         return {}
 
-    def _download_to_temp(self, url, temp_filename, progress_hook=None, cookiefile=None):
+    def _download_to_temp(self, url, temp_filename, progress_hook=None, cookiefile=None, video=False):
         ydl_opts = {
             'format': 'bestaudio[ext=webm]/bestaudio[ext=m4a]/bestaudio[ext=mp4]/bestaudio/best',
             'postprocessors': [{
@@ -130,6 +158,8 @@ class YouTubeDownloader:
             # deno (image Docker) + composants EJS distants restaurent les formats audio.
             'remote_components': ['ejs:github'],
         }
+        if video:
+            ydl_opts.update(VIDEO_OPTS)
         ydl_opts.update(self._cookies_opts(cookiefile))
         if progress_hook is not None:
             ydl_opts['progress_hooks'] = [progress_hook]
@@ -141,7 +171,7 @@ class YouTubeDownloader:
 
     def download(self, url, metadata, cookiefile=None, cancelled=None):
         """
-        Télécharge une vidéo YouTube en MP3.
+        Télécharge une vidéo YouTube en MP3, ou en MP4 si metadata['video'] (son identifiant).
 
         Args:
             url (str): URL YouTube ou YouTube Music
@@ -158,7 +188,8 @@ class YouTubeDownloader:
             logger.info(f"   URL: {url}")
 
             temp_filename = self._temp_filename_from_metadata(metadata)
-            downloaded_file = self.temp_dir / f"{temp_filename}.mp3"
+            video = bool(metadata.get('video'))
+            downloaded_file = self.temp_dir / f"{temp_filename}.{'mp4' if video else 'mp3'}"
             if downloaded_file.exists():
                 self.progress.reset()
                 self.progress.phase   = 'organizing'
@@ -174,7 +205,7 @@ class YouTubeDownloader:
 
             self.progress.reset()
             self.progress.status = 'downloading'
-            self.progress.phase  = 'downloading'
+            self.progress.phase  = 'video' if video else 'downloading'
 
             def hook(d):
                 if cancelled and cancelled():
@@ -185,10 +216,10 @@ class YouTubeDownloader:
             with self._temp_lock:
                 if not downloaded_file.exists():
                     self._download_to_temp(url, temp_filename, progress_hook=hook,
-                                            cookiefile=cookiefile)
+                                            cookiefile=cookiefile, video=video)
 
             if not downloaded_file.exists():
-                raise FileNotFoundError(f"Fichier MP3 introuvable après conversion: {downloaded_file}")
+                raise FileNotFoundError(f"Fichier introuvable après conversion: {downloaded_file}")
 
             self.progress.phase   = 'organizing'
             self.progress.percent = 90
@@ -250,6 +281,9 @@ class YouTubeDownloader:
 
             info = self._extract_info(url, ydl_opts)
 
+            if info.get('live_status') == 'is_live':   # sans fin : bloquerait la file de tous
+                raise ValueError('Ce direct est en cours : ajoute-le une fois terminé.')
+
             duration = int(info.get('duration') or 0)
             if self.max_duration_seconds > 0 and duration > self.max_duration_seconds:
                 raise ValueError(
@@ -281,6 +315,9 @@ class YouTubeDownloader:
                 'artists':       artists,
                 'album_artist':  next(iter(self._artist_list(info.get('album_artists'))), ''),
                 'uploader':      uploader,
+                # Ajout en vidéo : titre complet et chaîne, tels qu'affichés sur YouTube
+                'video_title':   info.get('title') or '',
+                'channel':       info.get('channel') or uploader,
                 'album':         album,
                 'year':          year,
                 'track_number':  info.get('track_number') or '',

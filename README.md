@@ -11,6 +11,7 @@ A single container (~40 MB RAM idle) that trusts the identity sent by your rever
 ## Features
 
 - **Single songs, albums and playlists** from YouTube / YouTube Music → best-quality MP3 (FFmpeg)
+- **Whole YouTube videos** (admin only) → 1080p MP4 sorted by channel, for a Jellyfin library
 - **Clean ID3 tags**: title, album, year, **track number** (`n/total`), **multi-value artists** (TPE1, null-separated — each artist credited individually), **album artist** (TPE2 — stable album grouping in Jellyfin), embedded cover + `cover.jpg` sidecar
 - **Featuring detection** — `Song feat. X` is normalized into the title and credited in the artist tag
 - **Per-user libraries** — each authenticated user gets `/data/music/<portal UUID>/` (a `.owner` file names the pseudo); members can export their library as a ZIP (deleted afterwards), the admin library is permanent

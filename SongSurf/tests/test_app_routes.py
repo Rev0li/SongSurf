@@ -300,6 +300,11 @@ def test_cookie_error_detection_and_friendly_message(flask_setup):
     assert friendly != yt_err  # message reformulé, pas l'erreur brute
 
 
+def test_interrupted_download_message_is_readable():
+    msg = core_worker._friendly_download_error('ERROR: unable to download video data: HTTP Error 403: Forbidden')
+    assert 'interrompu' in msg and '403' not in msg
+
+
 def test_non_cookie_error_passes_through(flask_setup):
     _, _, _, app_mod = flask_setup
     other = 'HTTP Error 404: Not Found'

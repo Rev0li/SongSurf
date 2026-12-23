@@ -4,7 +4,7 @@
 	// terminés des dernières 24 h, regroupés par album ; tout le reste dans « Historique ».
 	import { goto } from '$app/navigation';
 	import { confirmAction } from '#lib/stores.js';
-	import { myDownloads, dlHistory, groupHistory, albumKey, albumOf, historyLabel, retryHistory, deleteHistory, cancelDownload } from '#lib/downloads.js';
+	import { myDownloads, dlHistory, groupHistory, albumKey, albumOf, historyLabel, isVideo, retryHistory, deleteHistory, cancelDownload } from '#lib/downloads.js';
 	import { albumUrl } from '#lib/library/data.js';
 	import { openSheet } from '#lib/ui/sheets.js';
 	import { primaryArtist } from '#lib/utils.js';
@@ -117,7 +117,7 @@
 						<div class="s">{g.artist}</div>
 						<div class="s ok">{historyLabel(g)}</div>
 					</div>
-					<button class="rv-pill sm" type="button" onclick={() => see(g)}>Voir</button>
+					{#if !isVideo(g)}<button class="rv-pill sm" type="button" onclick={() => see(g)}>Voir</button>{/if}
 				</li>
 			{/each}
 		</ul>
