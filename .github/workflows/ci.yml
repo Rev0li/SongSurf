@@ -1,0 +1,50 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  serveur:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: SongSurf
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.11'   # même version que le Dockerfile
+          cache: pip
+          cache-dependency-path: SongSurf/server/requirements*.txt
+      - run: pip install -r server/requirements-dev.txt
+      - run: python -m pytest -q
+
+  site:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: SongSurf/frontend
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22          # même version que le Dockerfile
+          cache: npm
+          cache-dependency-path: SongSurf/frontend/package-lock.json
+      - run: npm ci
+      - run: npm run check
+      - run: npm run build
+      - name: Syntaxe de l'extension
+        working-directory: chrome-extension
+        run: for f in *.js popup/*.js options/*.js; do node --check "$f"; done

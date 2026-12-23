@@ -34,7 +34,8 @@ make frontend-dev    # SvelteKit hot-reload dev server (port 5173)
 make deploy-nas      # rsync + rebuild + restart on the Synology NAS
 make bump-ytdlp      # pin the latest yt-dlp in server/requirements.txt (VERSION=… to force)
 
-# Tests (~290 pytest tests, no linter configured)
+# Tests (~310 pytest tests, no linter). CI on every PR: .github/workflows/ci.yml (pytest, svelte-check, build)
+pip install -r server/requirements-dev.txt
 python3 -m pytest               # from SongSurf/SongSurf/
 python3 -m pytest tests/test_organizer.py -q
 ```
@@ -108,7 +109,7 @@ Maintenance tools (`server/library_audit.py`, UI on `/metadata`):
 - Main Flask thread: HTTP, validation, enqueue. The queue lives in SQLite (`store`, SSF-03): one album = one job, a single track = a one-song job (`_enqueue_job(user, songs)`), max `MAX_PENDING_JOBS=100` jobs **per user** (`_queue_full`). Daily limit `DAILY_DOWNLOAD_LIMIT` **per member**, admin unlimited (`_daily_limit_for`), also enforced on `/api/queue-direct`: routes add songs only through `_enqueue_checked` (queued songs count, an album is accepted whole or refused whole). `queue_size` in `/api/status` = `store.pending_count()` (all users). The frontend submits everything at once; the server owns ordering and the batch keeps draining even if the page is closed.
 - One download worker thread (`_worker_step`): `store.claim_next()` takes the next song **round-robin between users** (each user's songs in arrival order), `_process_song`, then `store.finish()` — a song only leaves the queue once processed, so a restart mid-download re-downloads it (`StateStore._recover`); `_resume_pending_batch()` reopens the progress batch at boot. `_queue_wakeup` (Event) wakes the worker on enqueue. Updates `download_status` under `queue_lock` (lock order: `queue_lock` → store lock).
 - `/api/status` `worker`: who uses the worker — members get `songs_before_mine` only, the admin also gets `owner` (pseudo) + `current`.
-- Extension queueing is server-side fire-and-forget: `/api/queue-direct` spawns a daemon thread (`_queue_direct_async`) that extracts metadata then `_enqueue_job`, and returns immediately. Extractions are capped at `MAX_CONCURRENT_EXTRACTIONS=2` at once (`_extract_slots` semaphore): each yt-dlp extraction spawns a 100–250 MB deno solver, and an uncapped burst from the extension filled the NAS RAM (2026-12-15). Extra threads wait their turn. The outcome is tracked per `request_id` (`/api/queue-direct/status`, in memory): the extension polls it and shows failures; they also appear on the site through `last_error`. No `extension_pending`/visual-queue round-trip anymore — the NAS downloads even with no SongSurf tab open.
+- Extension queueing is server-side fire-and-forget: `/api/queue-direct` spawns a daemon thread (`_queue_direct_async`) that extracts metadata then `_enqueue_job`, and returns immediately. Extractions are capped at `MAX_CONCURRENT_EXTRACTIONS=2` at once **for everyone** (site and extension, `downloader._extract_info`; the extension also queues its bursts behind its own `_extract_slots` so a link pasted on the site is not stuck behind a whole discography): each yt-dlp extraction spawns a 100–250 MB deno solver, and an uncapped burst from the extension filled the NAS RAM (2026-12-15). Extra threads wait their turn. The outcome is tracked per `request_id` (`/api/queue-direct/status`, in memory): the extension polls it and shows failures; they also appear on the site through `last_error`. No `extension_pending`/visual-queue round-trip anymore — the NAS downloads even with no SongSurf tab open.
 
 ## Environment variables
 

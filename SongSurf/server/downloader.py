@@ -21,6 +21,11 @@ import logging
 
 logger = logging.getLogger('songsurf')
 
+# Analyses yt-dlp simultanées, tous membres confondus (site et extension) : chacune
+# lance un solveur deno de 100 à 250 Mo, une rafale a déjà saturé la RAM du NAS.
+MAX_CONCURRENT_EXTRACTIONS = 2
+_extract_slots = threading.BoundedSemaphore(MAX_CONCURRENT_EXTRACTIONS)
+
 
 class DownloadProgress:
     """Classe pour suivre la progression du téléchargement"""
@@ -205,6 +210,12 @@ class YouTubeDownloader:
     # Extraction de métadonnées
     # ──────────────────────────────────────────────────────────────
 
+    def _extract_info(self, url, ydl_opts):
+        """Appel yt-dlp sans téléchargement, après attente d'un créneau. Le créneau ne couvre
+        que cet appel : un album en relance un pour son 1er titre et se bloquerait sinon."""
+        with _extract_slots, yt_dlp.YoutubeDL(ydl_opts) as ydl:
+            return ydl.extract_info(url, download=False)
+
     def extract_metadata(self, url, cookiefile=None):
         """
         Extrait les métadonnées d'une vidéo YouTube sans la télécharger.
@@ -228,8 +239,7 @@ class YouTubeDownloader:
             }
             ydl_opts.update(self._cookies_opts(cookiefile))
 
-            with yt_dlp.YoutubeDL(ydl_opts) as ydl:
-                info = ydl.extract_info(url, download=False)
+            info = self._extract_info(url, ydl_opts)
 
             duration = int(info.get('duration') or 0)
             if self.max_duration_seconds > 0 and duration > self.max_duration_seconds:
@@ -310,8 +320,7 @@ class YouTubeDownloader:
             }
             ydl_opts.update(self._cookies_opts(cookiefile))
 
-            with yt_dlp.YoutubeDL(ydl_opts) as ydl:
-                info = ydl.extract_info(url, download=False)
+            info = self._extract_info(url, ydl_opts)
 
             if 'entries' not in info:
                 return {'success': False, 'error': 'URL ne contient pas de playlist/album'}

@@ -15,13 +15,13 @@ from core.queue import (downloader, QUEUE_FULL_MSG, _daily_limit_response, _dura
                         _is_valid_youtube_url, _job_owner, _last_error_by_user, _queue_full,
                         queue_lock)
 from core.storage import _cookies_missing_response, _user_cookies_file, _user_key, _user_pseudo
+from downloader import MAX_CONCURRENT_EXTRACTIONS
 from core.worker import _friendly_download_error
 
 extension_bp = Blueprint('extension', __name__)
 
-# Extractions yt-dlp simultanées (chacune lance un solveur deno de 100 à 250 Mo).
-# Sans plafond, une rafale de l'extension sature la RAM du NAS.
-MAX_CONCURRENT_EXTRACTIONS = 2
+# Une rafale de l'extension attend ici, pas devant la limite commune du downloader :
+# un lien collé sur le site passe ainsi avant le reste de la discographie.
 _extract_slots = threading.BoundedSemaphore(MAX_CONCURRENT_EXTRACTIONS)
 
 
