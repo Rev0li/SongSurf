@@ -17,7 +17,7 @@ from core.config import activity_logger, dl_logger
 from core.playlists import refresh_playlist
 from core.progress import _song_clock, _expected_song_seconds, _learn_song_timing
 from core.queue import (downloader, download_status, queue_lock, _queue_wakeup,
-                        _last_completed_by_user, _last_error_by_user,
+                        _duration, _last_completed_by_user, _last_error_by_user,
                         _start_or_extend_batch, _today)
 from core.storage import _user_cookies_file, _user_music_dir, COOKIES_MISSING_MSG
 from core.videos import VideoOrganizer
@@ -58,13 +58,19 @@ def _cookies_diagnostic(cookies_file: Path) -> str:
         return f"cookies état inconnu ({e})"
 
 
+def _is_gone(msg: str) -> bool:
+    """Vrai si la vidéo n'existe plus : réessayer ne servirait à rien."""
+    m = (msg or '').lower()
+    return bool(re.search(r'video (?:is )?(?:unavailable|not available)', m)) and 'try again' not in m
+
+
 def _friendly_download_error(msg: str) -> str:
     """Traduit les erreurs yt-dlp obscures en message actionnable pour l'utilisateur."""
     if _is_cookie_error(msg):
         return ("Vidéo restreinte (âge ou connexion requise). Resynchronise tes "
                 "cookies YouTube via l'extension Chrome, puis relance le téléchargement.")
-    if re.search(r'video (?:is )?(?:unavailable|not available)', msg or '', re.IGNORECASE):
-        return "Cette vidéo n'est pas disponible sur YouTube."
+    if _is_gone(msg):
+        return "Ce titre n'est plus disponible sur YouTube."
     if 'HTTP Error 403' in (msg or ''):
         return 'YouTube a interrompu le téléchargement. Réessaie dans quelques minutes.'
     # « ERROR: [youtube] abc: raison » → « raison »
@@ -139,6 +145,13 @@ def _process_song(item):
             if not cookies_file.is_file():
                 raise Exception(COOKIES_MISSING_MSG)
             result = downloader.download(url, metadata, cookiefile=str(cookies_file), cancelled=cancelled)
+
+            if not result['success'] and not video and _is_gone(result.get('error')):
+                other = downloader.find_replacement(url, metadata, _duration(item.get('duration')),
+                                                    cookiefile=str(cookies_file))
+                if other and not cancelled():
+                    logger.info(f"🔁 Titre retiré de YouTube, autre version : {other}")
+                    result = downloader.download(other, metadata, cookiefile=str(cookies_file), cancelled=cancelled)
 
             if not result['success']:
                 raise Exception(result.get('error', 'Erreur inconnue'))
@@ -226,7 +239,7 @@ def _process_song(item):
                 'timestamp': datetime.now().isoformat(),
             }
             _batch_progress_after_song()
-        queue.store.history_add(user_key, 'error', metadata, error=friendly, retry={
+        queue.store.history_add(user_key, 'error', metadata, error=friendly, retry=None if _is_gone(err_msg) else {
             'kind': 'song', 'url': url, 'metadata': metadata, 'duration': item.get('duration')})
         events_client.emit(
             'download_failed',

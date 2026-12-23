@@ -16,6 +16,7 @@ import os
 import re
 import shutil
 import threading
+import unicodedata
 from datetime import datetime
 import logging
 
@@ -345,6 +346,34 @@ class YouTubeDownloader:
         except Exception as e:
             logger.error(f"❌ Extraction métadonnées: {e}")
             return {'success': False, 'error': str(e), 'timestamp': datetime.now().isoformat()}
+
+    def find_replacement(self, url, metadata, duration, cookiefile=None):
+        """Version actuelle d'un titre retiré de YouTube, sinon None. Les labels remettent
+        souvent un titre en ligne sous un autre identifiant ; les playlists gardent l'ancien.
+        Même titre, chaîne de l'artiste et même durée (à 3 s près) : jamais une reprise."""
+        def same(text):
+            text = unicodedata.normalize('NFKD', str(text or '')).casefold()
+            return ''.join(c for c in text if c.isalnum())
+
+        artists = [a for a in [metadata.get('artist'), *(metadata.get('artists') or [])] if same(a)]
+        title   = same(metadata.get('title'))
+        if not (artists and title and duration):
+            return None
+        try:
+            found = self._extract_info(f"ytsearch10:{artists[0]} {metadata['title']}", {
+                'quiet': True, 'no_warnings': True, 'skip_download': True, 'extract_flat': True,
+                **self._cookies_opts(cookiefile)})
+        except Exception as e:
+            logger.warning(f"⚠️ Recherche d'une autre version impossible : {e}")
+            return None
+        for entry in found.get('entries') or []:
+            channel = self._one_name(entry.get('channel') or entry.get('uploader'))
+            name    = self._strip_artist_prefix(_VIDEO_MENTION.sub('', entry.get('title') or ''), [channel])
+            if (entry.get('id') and entry['id'] not in url
+                    and same(name) == title and same(channel) in map(same, artists)
+                    and abs((entry.get('duration') or 0) - duration) <= 3):
+                return f"https://music.youtube.com/watch?v={entry['id']}"
+        return None
 
     def extract_playlist_metadata(self, url, cookiefile=None):
         """
