@@ -56,6 +56,33 @@ VIDEO_OPTS = {
 }
 
 
+# Vidéos : un .srt par langue à côté du MP4, lu par Jellyfin sans conversion.
+SUBTITLE_LANGS = ('fr', 'en')
+_SRT_TIMES = re.compile(r'(\d+:\d\d:\d\d,\d{3}) --> (\d+:\d\d:\d\d,\d{3})')
+
+
+def _find_subtitles(info, lang):
+    """(adresse, automatique) des sous-titres : ceux de l'auteur d'abord. (None, False) sinon."""
+    manual, auto = info.get('subtitles') or {}, info.get('automatic_captions') or {}
+    keys = [lang, *sorted(k for k in manual if k.startswith(f'{lang}-'))]
+    for tracks, names, is_auto in ((manual, keys, False), (auto, [lang], True)):
+        for name in names:
+            for track in tracks.get(name) or []:
+                if track.get('ext') == 'srt' and track.get('url'):
+                    return track['url'], is_auto
+    return None, False
+
+
+def _without_overlaps(srt):
+    """YouTube fait chevaucher ses lignes automatiques : chacune s'arrête quand la suivante commence."""
+    starts = [m[1] for m in _SRT_TIMES.finditer(srt)][1:] + ['']
+
+    def clip(m, following=iter(starts)):
+        start, end, after = m[1], m[2], next(following)
+        return f'{start} --> {after if start < after < end else end}'
+    return _SRT_TIMES.sub(clip, srt)
+
+
 class DownloadProgress:
     """Classe pour suivre la progression du téléchargement"""
 
@@ -173,7 +200,28 @@ class YouTubeDownloader:
             ydl_opts['ffmpeg_location'] = self.ffmpeg_location
 
         with yt_dlp.YoutubeDL(ydl_opts) as ydl:
-            ydl.extract_info(url, download=True)
+            info = ydl.extract_info(url, download=True)
+            if video:
+                self._save_subtitles(ydl, info, self.temp_dir / temp_filename)
+
+    def _save_subtitles(self, ydl, info, base):
+        """Écrit <base>.<langue>.srt. Un refus de YouTube (429, fréquent sur les traductions)
+        ne fait jamais échouer la vidéo. Retourne les langues écrites."""
+        saved = []
+        for lang in SUBTITLE_LANGS:
+            try:
+                url, is_auto = _find_subtitles(info or {}, lang)
+                if not url:
+                    continue
+                srt = ydl.urlopen(url).read().decode('utf-8')
+                if not _SRT_TIMES.search(srt):
+                    continue
+                Path(f'{base}.{lang}.srt').write_text(_without_overlaps(srt) if is_auto else srt,
+                                                      encoding='utf-8')
+                saved.append(lang)
+            except Exception as e:
+                logger.warning(f"   ⚠️ Sous-titres « {lang} » non récupérés: {e}")
+        return saved
 
     def download(self, url, metadata, cookiefile=None, cancelled=None, hls=False):
         """

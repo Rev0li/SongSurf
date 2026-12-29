@@ -1,4 +1,5 @@
 """Vidéos YouTube (admin) : droits, rangement, doublons, avancement."""
+import io
 import os
 import shutil
 import struct
@@ -11,7 +12,7 @@ from test_app_routes import (ADMIN_DIR, _drain_queue, admin_headers, auth_header
                              give_cookies)
 from core import config, progress, queue as core_queue, worker
 from core.videos import VideoOrganizer
-from downloader import DownloadProgress
+from downloader import DownloadProgress, _find_subtitles, _without_overlaps
 
 VID = 'jNQXAC9IVRw'
 URL = f'https://www.youtube.com/watch?v={VID}'
@@ -128,3 +129,45 @@ def test_video_progress_follows_the_download_and_never_goes_back():
         p.update(d)
         seen.append(progress._song_percent(p.phase, p.percent, 999, 5))
     assert seen == [45.0, 45.0, 45.0, 45.0]
+
+
+SRT = ('1\n00:00:03,880 --> 00:00:11,400\nIl existe un format\n\n'
+       '2\n00:00:07,800 --> 00:00:13,680\nassez unique\n')
+
+
+def test_subtitles_prefer_the_author_over_automatic_ones():
+    def tracks(name):
+        return [{'ext': 'vtt', 'url': 'vtt'}, {'ext': 'srt', 'url': name}]
+    info = {'subtitles': {'en-US': tracks('auteur')}, 'automatic_captions': {'en': tracks('auto'), 'fr': tracks('trad')}}
+    assert _find_subtitles(info, 'en') == ('auteur', False)
+    assert _find_subtitles(info, 'fr') == ('trad', True)
+    assert _find_subtitles({}, 'fr') == (None, False)
+
+
+def test_automatic_lines_no_longer_overlap():
+    clean = _without_overlaps(SRT)
+    assert '00:00:03,880 --> 00:00:07,800' in clean and '00:00:07,800 --> 00:00:13,680' in clean
+    assert _without_overlaps(clean) == clean
+
+
+def test_refused_subtitles_do_not_fail_the_video(tmp_path):
+    class Ydl:
+        def urlopen(self, url):
+            if url == 'refus':
+                raise OSError('HTTP Error 429: Too Many Requests')
+            return io.BytesIO(SRT.encode())
+    info = {'automatic_captions': {'fr': [{'ext': 'srt', 'url': 'refus'}], 'en': [{'ext': 'srt', 'url': 'ok'}]}}
+    save = core_queue.downloader._save_subtitles
+    assert save(Ydl(), info, tmp_path / 'video-x') == ['en']
+    assert save(Ydl(), None, tmp_path / 'video-x') == []
+    assert [p.name for p in tmp_path.iterdir()] == ['video-x.en.srt']
+
+
+def test_subtitles_follow_the_video(tmp_path, tiny_mp4):
+    f = staged(tmp_path, tiny_mp4, VID)
+    f.with_name(f'{f.stem}.fr.srt').write_text(SRT)
+    org = VideoOrganizer(tmp_path / 'videos')
+    assert org.organize(f, {'artist': 'C', 'title': 'v1.5 fin', 'video': VID})['success']
+    assert sorted(p.name for p in (tmp_path / 'videos' / 'C').iterdir()) == [
+        'v1.5 fin.fr.srt', 'v1.5 fin.jpg', 'v1.5 fin.mp4']
+    assert not list(tmp_path.glob('video-*'))
