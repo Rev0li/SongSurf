@@ -2,6 +2,10 @@
 
 Version du serveur et du site. L'extension Chrome a son propre numéro (`chrome-extension/manifest.json`).
 
+## 1.2.0 — 2026-12-29
+
+- Vidéos YouTube : sous-titres français et anglais à côté de la vidéo, quand YouTube les donne.
+
 ## 1.1.1 — 2026-12-23
 
 - Menu du compte : mot de passe, avatar, déconnexion et suppression du compte, comme dans le portail.

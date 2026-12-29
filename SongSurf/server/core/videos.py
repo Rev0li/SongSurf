@@ -1,6 +1,6 @@
 """
 Rangement des vidéos (admin) : <VIDEO_DIR>/<Chaîne>/<Titre>.mp4, avec la miniature à côté
-(<Titre>.jpg). Jellyfin affiche le nom du fichier comme titre.
+(<Titre>.jpg) et les sous-titres (<Titre>.fr.srt, <Titre>.en.srt). Jellyfin affiche le nom du fichier comme titre.
 """
 import logging
 import shutil
@@ -9,6 +9,7 @@ from pathlib import Path
 from mutagen.mp4 import MP4
 from yt_dlp.utils import sanitize_filename
 
+from downloader import SUBTITLE_LANGS
 from organizer import MusicOrganizer
 
 logger = logging.getLogger('songsurf')
@@ -56,6 +57,10 @@ class VideoOrganizer(MusicOrganizer):
             thumbnail = self._find_thumbnail(source)
             if thumbnail:
                 shutil.move(thumbnail, target.with_name(f'{target.stem}{thumbnail.suffix}'))
+            for lang in SUBTITLE_LANGS:
+                subtitles = source.with_name(f'{source.stem}.{lang}.srt')
+                if subtitles.exists():
+                    shutil.move(subtitles, target.with_name(f'{target.stem}.{lang}.srt'))
             # Autre disque : la copie dure. Le nom final n'apparaît qu'une fois complète,
             # sinon Jellyfin analyserait une vidéo tronquée.
             partial = target.with_name(f'.{metadata["video"]}.part')

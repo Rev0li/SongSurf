@@ -74,7 +74,7 @@ There are no login forms, password auth, guest sessions or JWT anymore (`?token=
 | `server/downloader.py` | yt-dlp wrapper: metadata extraction (single + playlist/album), MP3 download to temp, progress tracking, artist list normalization |
 | `server/state_store.py` | `StateStore` (SQLite): persistent queue with round-robin `claim_next`/`finish`, daily counters, ZIP export state; `round_robin_order()` pure helper |
 | `server/core/playlists.py` | `Playlists/<name>/<name>.m3u8`: call `refresh_playlist(folder)` after any change to an album folder (no-op outside `Playlists/`) |
-| `server/core/videos.py` | `VideoOrganizer`: `<VIDEO_DIR>/<Channel>/<Title>.mp4` + `.jpg`; same interface as `MusicOrganizer` for the worker |
+| `server/core/videos.py` | `VideoOrganizer`: `<VIDEO_DIR>/<Channel>/<Title>.mp4` + `.jpg` + `.fr.srt`/`.en.srt` (best effort: YouTube often answers 429 for translated captions; catch-up: `scripts/add_subtitles.py`); same interface as `MusicOrganizer` for the worker |
 | `server/organizer.py` | File placement `Artist/Album/Title.mp3` (playlist: `Playlists/<name>/001 - Title.mp3`), ID3 tags via Mutagen, featuring detection, album covers (`cover.jpg` + embedded APIC) |
 | `shared/events_client.py` | Activity-event push to rev0auth (stdlib-only, copied next to `app.py` in the image): `emit()` fire-and-forget thread, JSONL spool in `logs/events-pending-<source>.jsonl` on failure, replay thread every 5 min |
 
